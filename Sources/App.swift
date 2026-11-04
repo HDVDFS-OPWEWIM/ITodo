@@ -20,7 +20,7 @@ import SwiftUI
         let preview = CommandLine.arguments.first { $0.hasPrefix("--preview=") }?.replacingOccurrences(of: "--preview=", with: "") ?? "today"
         let smoke = CommandLine.arguments.contains("--smoke-test") && CommandLine.arguments.contains("--isolated") && override != nil
         if smoke {
-            store = PlanStore(url: directory.appendingPathComponent("plans.json"), workdayFetcher: { _,_,_ in throw DataIssue.invalid(L("工作日渠道暂不可用。")) }, retryDelays: [0,0])
+            store = PlanStore(url: directory.appendingPathComponent("plans.json"), workdayFetcher: { _,_,_ in throw DataIssue.invalid("工作日渠道暂不可用。") }, retryDelays: [0,0])
         } else { store = PlanStore(url: directory.appendingPathComponent("plans.json")) }
         if smoke { store.preferences { $0.language = CommandLine.arguments.contains("--english") ? .en : .zh } }
         if smoke && preview == "panel-empty" { store.commit(Database()); store.preferences { $0.language = CommandLine.arguments.contains("--english") ? .en : .zh } }
@@ -51,7 +51,7 @@ import SwiftUI
             if preview == "editor-ab-sunday" { draft.weeklyMode = .abSundayOff; draft.weekAnchor = store.planner.key(store.planner.monday(of: store.planDate)) }
             initialEditor = draft
         }
-        window.contentView = NSHostingView(rootView: RootView(store: store, initialPage: initialPage, initialEditor: initialEditor, initialStatistics: smoke && preview == "plan-stats" ? store.db.plans.first : nil, initialFilter: smoke && preview == "todos" ? "普通任务" : "全部", initialSelecting: smoke && preview == "plans-batch", showMain: { [weak self] in self?.showMain() }))
+        window.contentView = NSHostingView(rootView: RootView(store: store, initialPage: initialPage, initialEditor: initialEditor, initialStatistics: smoke && preview == "plan-stats" ? store.db.plans.first : nil, initialFilter: smoke && preview == "todos" ? .todo : nil, initialSelecting: smoke && preview == "plans-batch", showMain: { [weak self] in self?.showMain() }))
         if !CommandLine.arguments.contains("--isolated") { window.setFrameAutosaveName("IPlanMain") }
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 390, height: 570), styleMask: [.titled, .closable, .resizable, .utilityWindow], backing: .buffered, defer: false)
         panel.title = L("今日计划"); panel.isReleasedWhenClosed = false; panel.hidesOnDeactivate = false
@@ -287,14 +287,16 @@ import SwiftUI
             let data = try? JSONSerialization.data(withJSONObject: ["passed": checks.count, "checks": checks], options: [.prettyPrinted])
             try? data?.write(to: URL(fileURLWithPath: path + ".checks.json"))
         }
-        let view = source.contentView!
-        if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-            view.cacheDisplay(in: view.bounds, to: bitmap)
-            try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
-        }
+        _ = captureView(source.contentView!, to: URL(fileURLWithPath: path))
         endSheets()
         if CommandLine.arguments.contains("--ui-checks") { verifyDesktop(path: path) }
         NSApp.terminate(nil)
+    }
+    func captureView(_ view: NSView, to url: URL) -> Bool {
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        guard let data = bitmap.representation(using: .png, properties: [:]) else { return false }
+        do { try data.write(to: url); return true } catch { return false }
     }
     func endSheets() {
         for parent in [window, panel] {
@@ -374,6 +376,73 @@ import SwiftUI
             check(dockLanguages.items.filter { $0.state == .on }.count == 1 && dockLanguages.items.first { $0.state == .on }?.representedObject as? String == language.rawValue, "Dock language checkmark synchronized")
             check(window.title == L("IPlan · 今日计划") && panel.title == L("今日计划"), "window titles translated")
         }
+        // Inspect the actual native segments after live language changes, not just
+        // the translation table or window titles. Stable IDs can cache old labels.
+        func segments(in view: NSView) -> [NSSegmentedControl] {
+            (view as? NSSegmentedControl).map { [$0] } ?? view.subviews.flatMap { segments(in: $0) }
+        }
+        func settleViews() {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            window.contentView?.layoutSubtreeIfNeeded()
+        }
+        for language in [AppLanguage.zh, .en, .zh] {
+            store.preferences { $0.language = language }
+            settleViews()
+            let controls = segments(in: window.contentView!)
+            let tabs = controls.first { $0.segmentCount == 3 }
+            let filter = controls.first { $0.segmentCount == 4 }
+            check(tabs != nil && (0..<3).map { tabs!.label(forSegment: $0) ?? "" } == Page.allCases.map(\.title), "live page tab labels: " + language.rawValue)
+            check(filter != nil && (0..<4).map { filter!.label(forSegment: $0) ?? "" } == [L("全部")] + PlanKind.allCases.map(\.title), "live task filter labels: " + language.rawValue)
+            check(tabs?.selectedSegment == 0, "language change preserves selected page")
+            if language == .en { check(filter?.selectedSegment == 3, "language change preserves selected task type") }
+            filter?.selectedSegment = 3
+            if let filter, let action = filter.action { NSApp.sendAction(action, to: filter.target, from: filter) }
+        }
+        let formWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 680), styleMask: [.titled], backing: .buffered, defer: false)
+        let draft = Plan(title: "", rhythm: .weekly, weekdays: [3, 5])
+        let editorView = NSHostingView(rootView: PlanEditor(store: store, initial: draft))
+        formWindow.contentView = editorView; formWindow.makeKeyAndOrderFront(nil)
+        func textFields(in view: NSView) -> [NSTextField] {
+            (view as? NSTextField).map { [$0] } ?? view.subviews.flatMap { textFields(in: $0) }
+        }
+        let unsavedNote = "Unsaved note"
+        for language in [AppLanguage.zh, .en, .zh] {
+            store.preferences { $0.language = language }; settleViews(); editorView.layoutSubtreeIfNeeded()
+            let noteField = textFields(in: editorView).first { $0.placeholderString == L("备注（可选）") }
+            if language == .en { check(noteField?.stringValue == unsavedNote, "language change retains unsaved editor text") }
+            if let noteField {
+                noteField.stringValue = unsavedNote
+                noteField.delegate?.controlTextDidChange?(Notification(name: NSControl.textDidChangeNotification, object: noteField))
+            }
+            let enter = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: formWindow.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36)!
+            check(formWindow.performKeyEquivalent(with: enter), "localized editor Save keyboard action: " + language.rawValue)
+            settleViews(); editorView.layoutSubtreeIfNeeded()
+            let capture = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("editor-validation-" + language.rawValue + ".png")
+            check(captureView(editorView, to: capture), "inline validation screenshot: " + language.rawValue)
+            let editorSegments = segments(in: editorView)
+            check(editorSegments.contains { control in
+                (0..<control.segmentCount).map { control.label(forSegment: $0) ?? "" } == [L("普通任务"), L("固定任务"), L("到期任务")]
+            }, "editor type tabs follow live language: " + language.rawValue)
+            check(editorSegments.contains { control in
+                control.selectedSegment == 1 && (0..<control.segmentCount).map { control.label(forSegment: $0) ?? "" } == [L("每天"), L("每周"), L("每月")]
+            }, "editor preserves repeat selection")
+        }
+        formWindow.orderOut(nil)
+        store.preferences { $0.workday.enabled = true; $0.workday.url = "" }
+        let settingsView = NSHostingView(rootView: WorkdaySettingsView(store: store, close: {}))
+        formWindow.contentView = settingsView; formWindow.makeKeyAndOrderFront(nil)
+        for language in [AppLanguage.en, .zh] {
+            store.preferences { $0.language = language }; settleViews(); settingsView.layoutSubtreeIfNeeded()
+            check(segments(in: settingsView).contains { control in
+                (0..<control.segmentCount).map { control.label(forSegment: $0) ?? "" } == ["HTTP", L("本地 shell 脚本")]
+            }, "workday source tabs follow live language: " + language.rawValue)
+            let enter = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: formWindow.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36)!
+            check(formWindow.performKeyEquivalent(with: enter), "localized workday validation action: " + language.rawValue)
+            settleViews(); settingsView.layoutSubtreeIfNeeded()
+            let capture = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("workday-validation-" + language.rawValue + ".png")
+            check(captureView(settingsView, to: capture), "workday validation screenshot: " + language.rawValue)
+        }
+        formWindow.orderOut(nil)
         let output = URL(fileURLWithPath: path).deletingLastPathComponent()
         func menuDescription(_ menu: NSMenu) -> [[String: Any]] {
             menu.items.filter { !$0.isSeparatorItem }.map { item in

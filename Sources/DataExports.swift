@@ -6,7 +6,7 @@ struct PlanConfiguration: Codable {
     var version = 2
     var plans: [Plan]
     func validate() throws {
-        guard format == "iplan-configuration", [1, 2].contains(version) else { throw DataIssue.invalid(L("不支持此配置版本。")) }
+        guard format == "iplan-configuration", [1, 2].contains(version) else { throw DataIssue.invalid("不支持此配置版本。") }
         try Database(plans: plans).validate()
     }
     func encoded() throws -> Data {
@@ -24,7 +24,7 @@ struct PlanConfiguration: Codable {
             // Previous versions exported the entire database. Read only its definitions.
             struct Legacy: Decodable { let version: Int; let plans: [Plan] }
             let legacy = try JSONDecoder().decode(Legacy.self, from: data)
-            guard legacy.version == 1 else { throw DataIssue.invalid(L("不支持此配置版本。")) }
+            guard legacy.version == 1 else { throw DataIssue.invalid("不支持此配置版本。") }
             result = PlanConfiguration(plans: legacy.plans)
         }
         try result.validate()

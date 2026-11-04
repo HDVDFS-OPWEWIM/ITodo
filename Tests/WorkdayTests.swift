@@ -8,7 +8,7 @@ actor Probe {
     func fetch() throws -> WorkdayPayload {
         count += 1
         if succeeds { return WorkdayPayload(isWorkday: true) }
-        throw DataIssue.invalid("fixture failure")
+        throw DataIssue.invalid("工作日渠道暂不可用。")
     }
 }
 final class FixtureHTTP: URLProtocol {
@@ -46,6 +46,10 @@ final class FixtureHTTP: URLProtocol {
         check(store.workdayBlocked && store.items.isEmpty, "task list waits while workday unknown")
         await waitFor { store.workdayState == .needsConfirmation }
         check(await failedProbe.count == 3 && store.workdayState == .needsConfirmation, "three failed attempts require manual confirmation")
+        store.preferences { $0.language = .en }
+        check(store.workdayFailure == "Workday source is temporarily unavailable.", "existing asynchronous failure uses selected English")
+        store.preferences { $0.language = .zh }
+        check(store.workdayFailure == "工作日渠道暂不可用。", "existing asynchronous failure switches back to Chinese")
         store.reconcileWorkday(); store.reconcileWorkday()
         try? await Task.sleep(nanoseconds: 20_000_000)
         check(await failedProbe.count == 3, "failed date waits for user instead of retrying every refresh")

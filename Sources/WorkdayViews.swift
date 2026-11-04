@@ -1,14 +1,25 @@
 import SwiftUI
 import AppKit
 
+private enum WorkdayTestResult {
+    case success(String, Bool)
+    case failure(Error)
+    var text: String {
+        switch self {
+        case .success(let date, let isWorkday): return L("{0}：{1}", date, isWorkday ? L("工作日") : L("休息日"))
+        case .failure(let error): return L("测试失败：{0}", Localization.errorDescription(error))
+        }
+    }
+}
+
 struct WorkdaySettingsView: View {
     @ObservedObject var store: PlanStore
     let close: () -> Void
     @State private var hour: Int
     @State private var settings: WorkdaySettings
-    @State private var validation: String?
+    @State private var validation: DataIssue?
     @State private var testing = false
-    @State private var testResult: String?
+    @State private var testResult: WorkdayTestResult?
     @State private var testTask: Task<Void, Never>?
     init(store: PlanStore, close: @escaping () -> Void) {
         self.store = store; self.close = close
@@ -36,7 +47,7 @@ struct WorkdaySettingsView: View {
                         Picker(L("获取方式"), selection: $settings.source) {
                             Text("HTTP").tag(WorkdaySource.http)
                             Text(L("本地 shell 脚本")).tag(WorkdaySource.shell)
-                        }.pickerStyle(.segmented)
+                        }.pickerStyle(.segmented).id(store.db.preferences.language)
                         if settings.source == .http {
                             HStack {
                                 Picker(L("请求方法"), selection: $settings.method) { Text("GET").tag("GET"); Text("POST").tag("POST") }.frame(width: 120)
@@ -45,7 +56,7 @@ struct WorkdaySettingsView: View {
                             Text(L("Headers（JSON 对象）")).font(.caption)
                             codeEditor($settings.headers, height: 70)
                             if settings.method == "POST" {
-                                Text("Body").font(.caption)
+                                Text(L("请求正文")).font(.caption)
                                 codeEditor($settings.body, height: 70)
                             }
                             Text(L("地址、Headers 和 Body 支持 {date}、{timezone}。"))
@@ -55,6 +66,7 @@ struct WorkdaySettingsView: View {
                                 TextField(L("脚本绝对路径"), text: $settings.scriptPath).textFieldStyle(.roundedBorder)
                                 Button(L("选择文件…")) {
                                     let panel = NSOpenPanel(); panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
+                                    panel.title = L("选择工作日脚本"); panel.prompt = L("选择")
                                     if panel.runModal() == .OK { settings.scriptPath = panel.url?.path ?? "" }
                                 }
                             }
@@ -72,7 +84,7 @@ struct WorkdaySettingsView: View {
                             Button(testing ? L("测试中…") : L("测试当前配置")) { test() }.disabled(testing)
                             if testing { ProgressView().controlSize(.small) }
                         }
-                        if let testResult { Text(testResult).font(.caption).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+                        if let testResult { Text(testResult.text).font(.caption).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
                     } else {
                         Text(L("关闭后，自定义工作日按周一至周五计算；已有 AB 周任务继续隔周轮替。"))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -80,7 +92,7 @@ struct WorkdaySettingsView: View {
                     if let decision = store.workdayDecision {
                         Text(L("当前计划日 {0}：{1}（{2}）", decision.date, decision.isWorkday ? L("工作日") : L("休息日"), decision.manual ? L("手动确认") : L("渠道结果"))).font(.caption).foregroundStyle(.secondary)
                     }
-                    if let validation { Text(validation).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+                    if let validation { Text(validation.errorDescription ?? "").font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
                 }.padding(.trailing, 8)
             }
             Divider()
@@ -88,10 +100,10 @@ struct WorkdaySettingsView: View {
                 Spacer()
                 Button(L("取消")) { testTask?.cancel(); close() }.keyboardShortcut(.cancelAction)
                 Button(L("保存设置")) {
-                    validation = settings.validationError
+                    validation = settings.validationKey.map { .invalid($0) }
                     guard validation == nil else { return }
                     if store.saveWorkdaySettings(hour: hour, settings: settings) { testTask?.cancel(); close() }
-                    else { validation = store.error }
+                    else { validation = store.issue }
                 }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled(store.readOnly)
             }
         }.padding(24).frame(width: Localization.isEnglish ? 660 : 600, height: 680)
@@ -105,7 +117,7 @@ struct WorkdaySettingsView: View {
     }
     private func test() {
         var draft = settings; draft.enabled = true
-        if let error = draft.validationError { validation = error; return }
+        if let key = draft.validationKey { validation = .invalid(key); return }
         validation = nil; testing = true; testResult = nil
         let planner = Planner(dayStartHour: hour)
         let date = planner.planningKey(Date()), zone = planner.calendar.timeZone.identifier
@@ -114,8 +126,8 @@ struct WorkdaySettingsView: View {
             do {
                 let result = try await WorkdayClient.fetch(draft, date: date, timeZone: zone)
                 guard !Task.isCancelled else { return }
-                testResult = L("{0}：{1}", date, result.isWorkday ? L("工作日") : L("休息日"))
-            } catch { if !Task.isCancelled { testResult = L("测试失败：{0}", error.localizedDescription) } }
+                testResult = .success(date, result.isWorkday)
+            } catch { if !Task.isCancelled { testResult = .failure(error) } }
         }
     }
 }

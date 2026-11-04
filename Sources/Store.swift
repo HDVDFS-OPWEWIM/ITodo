@@ -4,11 +4,14 @@ import SwiftUI
 @MainActor final class PlanStore: ObservableObject {
     @Published private(set) var db = Database()
     @Published var now = Date()
-    @Published var error: String?
+    @Published private(set) var issue: DataIssue?
+    var error: String? { issue?.errorDescription }
+    func clearError() { issue = nil }
     @Published var readOnly = false
     private let disk: DiskStore
     @Published private(set) var workdayState: WorkdaySyncState = .idle
-    @Published private(set) var workdayFailure: String?
+    @Published private var workdayError: Error?
+    var workdayFailure: String? { workdayError.map { Localization.errorDescription($0) } }
     var openSettings: (() -> Void)?
     private var workdayTask: Task<Void, Never>?
     private var workdayAttemptedKey: String?
@@ -38,16 +41,16 @@ import SwiftUI
         disk = DiskStore(url: url)
         do { db = try disk.load(); Localization.language = db.preferences.language } catch {
             readOnly = true
-            self.error = L("无法读取本地数据，已保护原文件，暂停写入。可通过“配置 → 使用外部配置”恢复。\n{0}" , error.localizedDescription)
+            issue = .operation("无法读取本地数据，已保护原文件，暂停写入。可通过“配置 → 使用外部配置”恢复。\n{0}", error)
         }
     }
     func refresh() { now = Date(); reconcileWorkday(); onChange?() }
     func commit(_ next: Database) {
-        guard !readOnly else { error = L("当前数据读取失败。请先使用有效的 JSON 配置恢复。"); return }
-        do { try disk.save(next); Localization.language = next.preferences.language; db = next; reconcileWorkday(); onChange?() } catch { self.error = L("保存失败，本次修改未生效：{0}" , error.localizedDescription) }
+        guard !readOnly else { issue = .invalid("当前数据读取失败。请先使用有效的 JSON 配置恢复。"); return }
+        do { try disk.save(next); Localization.language = next.preferences.language; db = next; reconcileWorkday(); onChange?() } catch { issue = .operation("保存失败，本次修改未生效：{0}", error) }
     }
     func upsert(_ plan: Plan) {
-        if let message = plan.validationError { error = message; return }
+        if let key = plan.validationKey { issue = .invalid(key); return }
         var next = db
         snapshotLegacyCompletions(in: &next)
         if let index = next.plans.firstIndex(where: { $0.id == plan.id }) { next.plans[index] = plan }
@@ -106,10 +109,11 @@ import SwiftUI
     func configurationData() throws -> Data { try PlanConfiguration(plans: db.plans).encoded() }
     func exportConfiguration() {
         let panel = NSSavePanel(); panel.nameFieldStringValue = "IPlan-config-\(planner.key(now)).json"
+        panel.title = L("导出计划配置"); panel.prompt = L("导出")
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try configurationData().write(to: url, options: .atomic) }
-        catch { self.error = L("导出失败：{0}", error.localizedDescription) }
+        catch { issue = .operation("导出失败：{0}", error) }
     }
     func applyConfiguration(_ configuration: PlanConfiguration) throws {
         try configuration.validate()
@@ -124,10 +128,11 @@ import SwiftUI
             try FileManager.default.removeItem(at: disk.url)
         }
         try disk.save(next)
-        db = next; readOnly = false; error = nil; reconcileWorkday(); onChange?()
+        db = next; readOnly = false; issue = nil; reconcileWorkday(); onChange?()
     }
     func importConfiguration() {
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.json]; panel.allowsMultipleSelection = false
+        panel.title = L("选择计划配置"); panel.prompt = L("打开")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let configuration = try PlanConfiguration.decode(Data(contentsOf: url))
@@ -136,7 +141,7 @@ import SwiftUI
             alert.addButton(withTitle: L("取消")); alert.addButton(withTitle: L("使用外部配置"))
             guard alert.runModal() == .alertSecondButtonReturn else { return }
             try applyConfiguration(configuration)
-        } catch { self.error = L("使用配置失败：{0}", error.localizedDescription) }
+        } catch { issue = .operation("使用配置失败：{0}", error) }
     }
     @discardableResult func clearCompletionLogs() -> Bool {
         var next = db
@@ -170,15 +175,16 @@ import SwiftUI
         let report = CompletionReport(db: db, period: period, now: now)
         let panel = NSSavePanel()
         panel.title = L("导出完成统计")
+        panel.prompt = L("导出")
         panel.nameFieldStringValue = "IPlan-completions-\(report.startDate)-\(report.endDate).json"
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try report.encoded().write(to: url, options: .atomic) }
-        catch { self.error = L("导出失败：{0}", error.localizedDescription) }
+        catch { issue = .operation("导出失败：{0}", error) }
     }
     func saveWorkdaySettings(hour: Int, settings: WorkdaySettings) -> Bool {
-        guard (0...6).contains(hour) else { return false }
-        if let message = settings.validationError { error = message; return false }
+        guard (0...6).contains(hour) else { issue = .invalid("每日切换时间应为 00:00 至 06:00。"); return false }
+        if let key = settings.validationKey { issue = .invalid(key); return false }
         var next = db
         var revised = settings
         if revised != db.preferences.workday || hour != db.preferences.dayStartHour { revised.revision = UUID() }
@@ -198,8 +204,8 @@ import SwiftUI
         let retained = cache.sorted { $0.value.fetchedAt > $1.value.fetchedAt }.prefix(64)
         next.workdayCache = Dictionary(uniqueKeysWithValues: retained.map { ($0.key, $0.value) })
         commit(next)
-        if workdayDecision != nil { workdayState = .ready; workdayFailure = nil }
-        else { workdayState = .needsConfirmation; workdayFailure = error }
+        if workdayDecision != nil { workdayState = .ready; workdayError = nil }
+        else { workdayState = .needsConfirmation; workdayError = issue }
     }
     func reconcileWorkday(force: Bool = false) {
         let key = workdayKey
@@ -211,14 +217,14 @@ import SwiftUI
             workdayAttemptedKey = nil
             var next = db; next.workdayCache?.removeValue(forKey: key)
             // Commit the invalidation once; a matching in-flight job remains deduplicated.
-            do { try disk.save(next); db = next } catch { self.error = L("保存失败，本次修改未生效：{0}", error.localizedDescription); return }
+            do { try disk.save(next); db = next } catch { issue = .operation("保存失败，本次修改未生效：{0}", error); return }
         }
         if workdayDecision != nil { workdayState = .ready; return }
         guard workdayRunningKey != key, workdayAttemptedKey != key else { return }
         let settings = db.preferences.workday
         let date = Planner(dayStartHour: db.preferences.dayStartHour).planningKey(now)
         let zone = Planner().calendar.timeZone.identifier
-        workdayRunningKey = key; workdayAttemptedKey = key; workdayState = .syncing(1); workdayFailure = nil
+        workdayRunningKey = key; workdayAttemptedKey = key; workdayState = .syncing(1); workdayError = nil
         let fetch = workdayFetcher, delays = retryDelays
         workdayTask = Task { [weak self] in
             for attempt in 0...delays.count {
@@ -233,7 +239,7 @@ import SwiftUI
                     return
                 } catch {
                     guard !Task.isCancelled, self.workdayKey == key, self.workdayEligible else { return }
-                    self.workdayFailure = error.localizedDescription
+                    self.workdayError = error
                 }
             }
             guard let self, self.workdayKey == key else { return }

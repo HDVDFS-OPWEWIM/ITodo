@@ -238,4 +238,38 @@ let spring = ny.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: 1,
 check(dstLate.planningKey(spring) == "2026-03-07" && dstLate.calendar.component(.hour, from: dstLate.nextBoundary(after: spring)) == 3, "rollover uses local DST calendar instead of fixed seconds")
 let transportedAB = try PlanConfiguration.decode(PlanConfiguration(plans: [ab, custom]).encoded())
 check(transportedAB.plans[0].weekAnchor == ab.weekAnchor && transportedAB.plans[1].weeklyMode == .customWorkday, "plan configuration retains AB date anchor and custom mode")
+
+// Errors must be translated when presented, including after a language change.
+let delayedIssue = DataIssue.invalid("请填写任务名称。")
+let fileIssue = DataIssue.operation("导出失败：{0}", NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError, userInfo: [NSLocalizedDescriptionKey: "系统语言的错误描述"]))
+for language in [AppLanguage.en, .zh, .en] {
+    Localization.language = language
+    check(delayedIssue.errorDescription == L("请填写任务名称。"), "existing validation error follows selected language")
+    check(fileIssue.errorDescription == L("导出失败：{0}", L("没有权限保存文件，请选择可写入的位置。")), "file error uses app language instead of OS description")
+    check(Localization.unitTitle("times") == L("次") && Localization.unitTitle("杯") == L("杯"), "built-in units translate in both directions")
+    check(Localization.unitTitle("自定义单位") == "自定义单位", "custom units remain unchanged")
+    check(Plan(title: "用户输入").unit == "times", "default unit has a stable stored identifier")
+    check(Localization.errorDescription(DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "raw decoder detail"))) == L("无法解析 JSON 数据，请检查文件内容与格式。"), "JSON decoder failures use app language")
+    check(Localization.errorDescription(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)) == L("磁盘空间不足，请释放空间后重试。"), "disk-full error is localized")
+    check(Localization.errorDescription(NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)) == L("HTTP 请求失败或超时。"), "network error is localized")
+    check(Localization.errorDescription(NSError(domain: "example.domain", code: 7)) == L("操作未能完成（{0}，错误代码 {1}）。", "example.domain", 7), "unknown failures use localized context and preserve diagnostic identity")
+}
+let sourceRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources")
+let stringLiterals = try NSRegularExpression(pattern: #""((?:\\.|[^"\\])*)""#)
+for source in try FileManager.default.contentsOfDirectory(at: sourceRoot, includingPropertiesForKeys: nil) where source.pathExtension == "swift" && source.lastPathComponent != "Localization.swift" {
+    let text = try String(contentsOf: source, encoding: .utf8)
+    for match in stringLiterals.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+        let token = String(text[Range(match.range, in: text)!])
+        guard !token.contains(#"\("#), let key = try? JSONDecoder().decode(String.self, from: Data(token.utf8)), key.unicodeScalars.contains(where: { (0x3400...0x9FFF).contains($0.value) }) else { continue }
+        check(Localization.english[key] != nil, "English translation exists for application string in " + source.lastPathComponent + ": " + key)
+    }
+}
+let placeholders = try NSRegularExpression(pattern: #"\{[0-9]+\}"#)
+for (key, translation) in Localization.english {
+    func slots(_ text: String) -> [String] {
+        placeholders.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { String(text[Range($0.range, in: text)!]) }.sorted()
+    }
+    check(slots(key) == slots(translation), "translation preserves interpolation arguments: " + key)
+}
+Localization.language = .zh
 print("PASS: \(checks) scheduling and persistence checks")

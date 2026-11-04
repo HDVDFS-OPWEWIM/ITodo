@@ -162,6 +162,17 @@ import Foundation
         check(store.db == before && store.error != nil, "failed save rolls back in-memory change")
         let batchState = store.db
         check(!store.deletePlans(Set(store.db.plans.map(\.id))) && store.db == batchState, "failed bulk save preserves all plans and records")
+        let localized = PlanStore(url: directory.appendingPathComponent("localized.json"))
+        localized.preferences { $0.language = .zh }
+        localized.upsert(Plan(title: ""))
+        check(localized.error == "请填写任务名称。", "validation starts in selected Chinese")
+        localized.preferences { $0.language = .en }
+        check(localized.error == "Enter a task name.", "pending validation error switches to English without recreating error")
+        localized.preferences { $0.language = .zh }
+        check(localized.error == "请填写任务名称。", "pending validation error switches back to Chinese")
+        localized.clearError()
+        check(localized.error == nil, "localized issue can be dismissed")
+        check(!localized.saveWorkdaySettings(hour: 7, settings: WorkdaySettings()) && localized.error == L("每日切换时间应为 00:00 至 06:00。"), "invalid rollover produces localized feedback")
         print("PASS: \(count) state and recovery checks")
     }
 }

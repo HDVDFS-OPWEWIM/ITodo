@@ -19,7 +19,7 @@ struct Plan: Identifiable, Codable, Equatable {
     var monthDays: [Int] = [1]
     var start = Date()
     var target = 1
-    var unit = L("次")
+    var unit = "times" // Stable stored unit; translate only when presenting it.
     var archived = false
     var created = Date()
     var weeklyMode: WeeklyMode? = nil
@@ -42,16 +42,17 @@ struct Plan: Identifiable, Codable, Equatable {
         switch rhythm { case .daily: dimension = L("天"); case .weekly: dimension = L("周"); case .monthly: dimension = L("个月"); case .yearly: dimension = L("年"); case .once: dimension = L("次") }
         return L("每 {0} {1}到期", interval, Localization.isEnglish && interval == 1 ? String(dimension.dropLast()) : dimension)
     }
-    var validationError: String? {
-        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return L("请填写任务名称。") }
-        if title.count > 120 { return L("任务名称最多 120 个字符。") }
-        if !(1...999).contains(target) { return L("每日目标应为 1–999。") }
-        if !(1...365).contains(interval) { return L("重复间隔应为 1–365。") }
-        if kind == .todo && rhythm != .once { return L("普通任务不能设置重复周期。") }
+    var validationError: String? { validationKey.map { L($0) } }
+    var validationKey: String? {
+        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "请填写任务名称。" }
+        if title.count > 120 { return "任务名称最多 120 个字符。" }
+        if !(1...999).contains(target) { return "每日目标应为 1–999。" }
+        if !(1...365).contains(interval) { return "重复间隔应为 1–365。" }
+        if kind == .todo && rhythm != .once { return "普通任务不能设置重复周期。" }
         if kind == .fixed {
-            if ![Rhythm.daily, .weekly, .monthly].contains(rhythm) { return L("固定计划请选择每天、每周或每月。") }
-            if rhythm == .weekly && weeklyMode == nil && (weekdays.isEmpty || weekdays.contains(where: { !(1...7).contains($0) })) { return L("请至少选择一周中的一天。") }
-            if rhythm == .monthly && (monthDays.isEmpty || monthDays.contains(where: { !(1...31).contains($0) })) { return L("请至少选择一个有效日期。") }
+            if ![Rhythm.daily, .weekly, .monthly].contains(rhythm) { return "固定计划请选择每天、每周或每月。" }
+            if rhythm == .weekly && weeklyMode == nil && (weekdays.isEmpty || weekdays.contains(where: { !(1...7).contains($0) })) { return "请至少选择一周中的一天。" }
+            if rhythm == .monthly && (monthDays.isEmpty || monthDays.contains(where: { !(1...31).contains($0) })) { return "请至少选择一个有效日期。" }
         }
         return nil
     }
@@ -98,16 +99,22 @@ struct Database: Codable, Equatable {
         for i in plans.indices { plans[i].archived = false }
     }
     func validate() throws {
-        guard version == 1 else { throw DataIssue.invalid(L("不支持此数据版本。")) }
-        guard (0...6).contains(preferences.dayStartHour) else { throw DataIssue.invalid(L("每日切换时间应为 00:00 至 06:00。")) }
+        guard version == 1 else { throw DataIssue.invalid("不支持此数据版本。") }
+        guard (0...6).contains(preferences.dayStartHour) else { throw DataIssue.invalid("每日切换时间应为 00:00 至 06:00。") }
         guard Set(plans.map(\.id)).count == plans.count,
-              plans.allSatisfy({ $0.validationError == nil }),
-              entries.values.allSatisfy({ $0.progress >= 0 }) else { throw DataIssue.invalid(L("数据格式无效。")) }
+              plans.allSatisfy({ $0.validationKey == nil }),
+              entries.values.allSatisfy({ $0.progress >= 0 }) else { throw DataIssue.invalid("数据格式无效。") }
     }
 }
 enum DataIssue: LocalizedError {
     case invalid(String)
-    var errorDescription: String? { switch self { case .invalid(let text): return text } }
+    case operation(String, Error)
+    var errorDescription: String? {
+        switch self {
+        case .invalid(let key): return L(key)
+        case .operation(let key, let cause): return L(key, Localization.errorDescription(cause))
+        }
+    }
 }
 struct Occurrence: Identifiable {
     let plan: Plan

@@ -20,14 +20,15 @@ struct WorkdaySettings: Codable, Equatable {
     var headers = "{}"
     var body = ""
     var scriptPath = ""
-    var validationError: String? {
+    var validationError: String? { validationKey.map { L($0) } }
+    var validationKey: String? {
         guard enabled else { return nil }
         if source == .http {
-            guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? ""), address.host != nil else { return L("请填写有效的 HTTP 或 HTTPS 地址。") }
-            guard ["GET", "POST"].contains(method) else { return L("请求方法请选择 GET 或 POST。") }
-            guard let data = headers.data(using: .utf8), (try? JSONDecoder().decode([String: String].self, from: data)) != nil else { return L("Headers 必须是字符串键值组成的 JSON 对象。") }
+            guard let address = URL(string: url), ["http", "https"].contains(address.scheme?.lowercased() ?? ""), address.host != nil else { return "请填写有效的 HTTP 或 HTTPS 地址。" }
+            guard ["GET", "POST"].contains(method) else { return "请求方法请选择 GET 或 POST。" }
+            guard let data = headers.data(using: .utf8), (try? JSONDecoder().decode([String: String].self, from: data)) != nil else { return "Headers 必须是字符串键值组成的 JSON 对象。" }
         } else if !scriptPath.hasPrefix("/") || !FileManager.default.isReadableFile(atPath: scriptPath) {
-            return L("请选择可读取的本地 shell 脚本文件。")
+            return "请选择可读取的本地 shell 脚本文件。"
         }
         return nil
     }
@@ -39,9 +40,9 @@ struct WorkdayPayload: Equatable {
     static func decode(_ data: Data, date: String) throws -> Self {
         struct Response: Decodable { var date: String?; var isWorkday: Bool; var reason: String? }
         guard data.count <= 65_536, let value = try? JSONDecoder().decode(Response.self, from: data) else {
-            throw DataIssue.invalid(L("响应必须是包含布尔值 isWorkday 的 JSON，且不超过 64 KB。"))
+            throw DataIssue.invalid("响应必须是包含布尔值 isWorkday 的 JSON，且不超过 64 KB。")
         }
-        guard value.date == nil || value.date == date else { throw DataIssue.invalid(L("响应日期与请求的计划日不一致。")) }
+        guard value.date == nil || value.date == date else { throw DataIssue.invalid("响应日期与请求的计划日不一致。") }
         return Self(isWorkday: value.isWorkday, reason: String((value.reason ?? "").prefix(200)))
     }
 }

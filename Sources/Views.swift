@@ -5,7 +5,12 @@ extension PlanKind {
     var color: Color { self == .todo ? Color(red: 0.70, green: 0.48, blue: 0.04) : self == .fixed ? Color(red: 0.23, green: 0.43, blue: 0.89) : Color(red: 0.85, green: 0.28, blue: 0.34) }
     var symbol: String { self == .todo ? "checklist" : self == .fixed ? "repeat" : "calendar.badge.clock" }
 }
-enum Page: String, CaseIterable { case today = "今日计划", plans = "全部计划", stats = "完成记录" }
+enum Page: String, CaseIterable {
+    case today, plans, stats
+    var title: String {
+        switch self { case .today: return L("今日计划"); case .plans: return L("全部计划"); case .stats: return L("完成记录") }
+    }
+}
 struct EditorItem: Identifiable { var plan: Plan; var id: UUID { plan.id } }
 
 struct RootView: View {
@@ -20,8 +25,8 @@ struct RootView: View {
     @State private var selecting = false
     @State private var selectedIDs: Set<UUID> = []
     @State private var search = ""
-    @State private var filter = "全部"
-    init(store: PlanStore, compact: Bool = false, initialPage: Page = .today, initialEditor: Plan? = nil, initialStatistics: Plan? = nil, initialFilter: String = "全部", initialSelecting: Bool = false, showMain: @escaping () -> Void) {
+    @State private var filter: PlanKind?
+    init(store: PlanStore, compact: Bool = false, initialPage: Page = .today, initialEditor: Plan? = nil, initialStatistics: Plan? = nil, initialFilter: PlanKind? = nil, initialSelecting: Bool = false, showMain: @escaping () -> Void) {
         self.store = store; self.compact = compact; self.showMain = showMain
         _page = State(initialValue: initialPage)
         _filter = State(initialValue: initialFilter)
@@ -45,6 +50,7 @@ struct RootView: View {
             Divider().opacity(0.5)
             footer
         }
+        .id(store.db.preferences.language)
         .disabled(store.workdayBlocked)
         .overlay { if store.workdayBlocked { WorkdayGateView(store: store) } }
         .background(Color(nsColor: .windowBackgroundColor))
@@ -61,8 +67,8 @@ struct RootView: View {
             }
             Button(L("取消"), role: .cancel) { deletionIDs = [] }
         } message: { Text(L("将删除所选计划及其全部完成记录。删除前保留一份自动备份。")) }
-        .alert("IPlan", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
-            Button(L("好"), role: .cancel) { store.error = nil }
+        .alert("IPlan", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.clearError() } })) {
+            Button(L("好"), role: .cancel) { store.clearError() }
         } message: { Text(store.error ?? "") }
     }
     private var header: some View {
@@ -110,7 +116,7 @@ struct RootView: View {
     }
     private var navigation: some View {
         HStack {
-            Picker(L("视图"), selection: $page) { ForEach(Page.allCases, id: \.self) { Text(L($0.rawValue)).tag($0) } }
+            Picker(L("视图"), selection: $page) { ForEach(Page.allCases, id: \.self) { Text($0.title).tag($0) } }
                 .labelsHidden().pickerStyle(.segmented).frame(width: 310)
             Spacer()
             Text(L("把想做的事，放进今天。")).font(.caption).foregroundStyle(.secondary)
@@ -138,7 +144,10 @@ struct RootView: View {
             }.padding(compact ? 16 : 24).background(Color.accentColor.opacity(0.045))
             if !compact {
                 HStack {
-                    Picker(L("类型"), selection: $filter) { ForEach(["全部", "固定任务", "到期任务", "普通任务"], id: \.self) { Text(L($0)).tag($0) } }
+                    Picker(L("类型"), selection: $filter) {
+                        Text(L("全部")).tag(nil as PlanKind?)
+                        ForEach(PlanKind.allCases, id: \.self) { Text($0.title).tag($0 as PlanKind?) }
+                    }
                         .labelsHidden().pickerStyle(.segmented).frame(width: 370)
                     Spacer()
                     TextField(L("搜索计划"), text: $search).textFieldStyle(.roundedBorder).frame(width: 180)
@@ -147,7 +156,7 @@ struct RootView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     let visible = all.filter { item in
-                        (compact || filter == "全部" || item.plan.kind == kindForFilter) &&
+                        (compact || filter == nil || item.plan.kind == filter) &&
                         (compact || search.isEmpty || item.plan.title.localizedCaseInsensitiveContains(search))
                     }
                     if visible.isEmpty { empty(L("今天留一点空间"), L("添加一个待办，按自己的节奏完成。"), "sun.max") }
@@ -161,9 +170,6 @@ struct RootView: View {
                 .padding(compact ? 12 : 24).padding(.top, compact ? 0 : -12)
             }
         }
-    }
-    private var kindForFilter: PlanKind? {
-        switch filter { case "固定任务": return .fixed; case "到期任务": return .deadline; case "普通任务": return .todo; default: return nil }
     }
     private var visiblePlans: [Plan] {
         store.db.plans.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
@@ -204,7 +210,7 @@ struct RootView: View {
                                 if plan.kind == .todo, let due = plan.due { Text(L("到期 ") + displayDate(due)).font(.caption).foregroundStyle(.secondary) }
                             }
                             Spacer()
-                            if plan.target > 1 { Text("\(plan.target) \(L(plan.unit))").font(.caption).foregroundStyle(.secondary) }
+                            if plan.target > 1 { Text("\(plan.target) \(Localization.unitTitle(plan.unit))").font(.caption).foregroundStyle(.secondary) }
                             if !selecting {
                                 Button(L("编辑")) { editor = EditorItem(plan: plan) }
                                 Button(L("删除"), role: .destructive) { deletionIDs = [plan.id] }
@@ -344,7 +350,7 @@ struct TaskRow: View {
                 HStack(spacing: 5) {
                     if !compact && !item.isComplete && item.entry.progress > 0 { Button { store.update(item, action: "minus") } label: { Image(systemName: "minus") }.buttonStyle(.plain).foregroundStyle(accentInk) }
                     Text("\(item.entry.progress)/\(item.plan.target)").font(.system(.caption, design: .rounded)).monospacedDigit().foregroundStyle(secondaryInk)
-                    if !item.isComplete { Button { store.update(item, action: "plus") } label: { Image(systemName: "plus.circle.fill").font(.title3) }.buttonStyle(.plain).foregroundStyle(accentInk).help(L("增加 1 {0}" , item.plan.unit)) }
+                    if !item.isComplete { Button { store.update(item, action: "plus") } label: { Image(systemName: "plus.circle.fill").font(.title3) }.buttonStyle(.plain).foregroundStyle(accentInk).help(L("增加 1 {0}" , Localization.unitTitle(item.plan.unit))) }
                 }
             }
         }.padding(compact ? 12 : 16)
@@ -373,7 +379,7 @@ struct TaskRow: View {
     var subtitle: String {
         if item.isComplete { return L("已完成 · ") + item.plan.kind.title }
         if skipped { return L("今天已放弃") }
-        if item.plan.kind == .fixed { return item.plan.ruleText + (item.plan.target > 1 ? " · \(item.plan.target) \(L(item.plan.unit))" : "") }
+        if item.plan.kind == .fixed { return item.plan.ruleText + (item.plan.target > 1 ? " · \(item.plan.target) \(Localization.unitTitle(item.plan.unit))" : "") }
         if item.plan.kind == .todo && item.plan.due == nil { return L("普通任务 · 无截止日期") }
         let offset = store.planner.calendar.dateComponents([.day], from: store.planDate, to: item.date).day ?? 0
         if offset < 0 { return (offset == -1 ? L("已逾期 1 天 · ") : L("已逾期 {0} 天 · " , -offset)) + displayDate(item.date) }
@@ -386,7 +392,7 @@ struct PlanEditor: View {
     @ObservedObject var store: PlanStore
     @Environment(\.dismiss) private var dismiss
     @State private var draft: Plan
-    @State private var validation: String?
+    @State private var validation: DataIssue?
     let isExisting: Bool
     init(store: PlanStore, initial: Plan) {
         self.store = store; _draft = State(initialValue: initial)
@@ -502,18 +508,19 @@ struct PlanEditor: View {
             Text(draft.kind == .todo ? L("普通待办，未完成会一直保留。到期日期可选，不设置就没有截止限制。") : draft.kind == .fixed ? L("只在指定日期出现；今天未完成不会积压到明天。右键可标记今天放弃。") : L("创建后即可在清单中处理。到期未完成会持续保留；重复任务按周期分别记录。月末/闰日到期在短月份取最后一天。"))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if isExisting { Text(L("修改重复规则会影响后续清单；已保存的完成记录保留。")) .font(.caption2).foregroundStyle(.secondary) }
-            if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
+            if let validation { Text(validation.errorDescription ?? "").font(.caption).foregroundStyle(.red) }
             HStack {
                 Spacer(); Button(L("取消")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(L("保存计划")) {
                     draft.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard availableRhythms.contains(draft.rhythm) else { validation = L("请选择不重复、每月或每年。"); return }
-                    if let message = draft.validationError { validation = message; return }
+                    guard availableRhythms.contains(draft.rhythm) else { validation = .invalid("请选择不重复、每月或每年。"); return }
+                    if let key = draft.validationKey { validation = .invalid(key); return }
                     let before = store.db; store.upsert(draft)
                     if store.db != before || store.db.plans.contains(draft) { dismiss() }
                 }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
             }
-        }.padding(26).frame(width: Localization.isEnglish ? 520 : 460).background(Color(nsColor: .windowBackgroundColor))
+        }.id(store.db.preferences.language)
+            .padding(26).frame(width: Localization.isEnglish ? 520 : 460).background(Color(nsColor: .windowBackgroundColor))
     }
     private func selectAB(_ mode: WeeklyMode) {
         draft.weeklyMode = mode; draft.weekAnchor = store.planner.key(store.planner.monday(of: store.planDate))
@@ -597,7 +604,8 @@ struct PlanStatisticsView: View {
             }
             Text(L("按实际完成时间统计；到期任务同一周期多次放弃仅保留最后一次。未操作的日期不生成记录。"))
                 .font(.caption2).foregroundStyle(.secondary)
-        }.padding(24).frame(width: 540, height: 560).background(Color(nsColor: .windowBackgroundColor))
+        }.id(store.db.preferences.language)
+            .padding(24).frame(width: 540, height: 560).background(Color(nsColor: .windowBackgroundColor))
     }
     private func metric(_ title: String, _ value: Int) -> some View {
         VStack(alignment: .leading, spacing: 8) {

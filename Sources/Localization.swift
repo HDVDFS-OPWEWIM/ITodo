@@ -15,7 +15,63 @@ enum Localization {
         }
     }
     static var locale: Locale { Locale(identifier: isEnglish ? "en_US" : "zh_CN") }
+    static func unitTitle(_ unit: String) -> String {
+        switch unit {
+        case "次", "times": return L("次")
+        case "杯", "cups": return L("杯")
+        default: return unit // Custom units are user content.
+        }
+    }
+    // Foundation descriptions follow the OS language, which can differ from the app.
+    // Keep the original error until presentation, then translate its category here.
+    static func errorDescription(_ error: Error) -> String {
+        if let issue = error as? DataIssue { return issue.errorDescription ?? "" }
+        if error is DecodingError { return L("无法解析 JSON 数据，请检查文件内容与格式。") }
+        if error is EncodingError { return L("无法生成 JSON 数据，请检查计划内容。") }
+        if error is CancellationError { return L("操作已取消。") }
+        let failure = error as NSError
+        if failure.domain == NSCocoaErrorDomain {
+            switch failure.code {
+            case NSFileNoSuchFileError, NSFileReadNoSuchFileError: return L("文件不存在或已被移动，请重新选择。")
+            case NSFileReadNoPermissionError: return L("没有权限读取文件，请检查文件的访问权限。")
+            case NSFileWriteNoPermissionError: return L("没有权限保存文件，请选择可写入的位置。")
+            case NSFileWriteOutOfSpaceError: return L("磁盘空间不足，请释放空间后重试。")
+            case NSFileWriteVolumeReadOnlyError: return L("保存位置为只读，请选择其他位置。")
+            case NSPropertyListReadCorruptError, NSFileReadCorruptFileError: return L("无法解析 JSON 数据，请检查文件内容与格式。")
+            default: return L("无法访问文件，请检查文件和保存位置后重试。")
+            }
+        }
+        if failure.domain == NSURLErrorDomain { return L("HTTP 请求失败或超时。") }
+        if failure.domain == NSPOSIXErrorDomain {
+            switch failure.code {
+            case Int(EPERM), Int(EACCES): return L("没有文件访问权限，请检查文件或保存位置。")
+            case Int(ENOENT): return L("文件不存在或已被移动，请重新选择。")
+            case Int(ENOSPC): return L("磁盘空间不足，请释放空间后重试。")
+            case Int(EROFS): return L("保存位置为只读，请选择其他位置。")
+            default: break
+            }
+        }
+        return L("操作未能完成（{0}，错误代码 {1}）。", failure.domain, failure.code)
+    }
     static let english: [String: String] = [
+        "无法解析 JSON 数据，请检查文件内容与格式。": "Unable to parse JSON data. Check the file contents and format.",
+        "无法生成 JSON 数据，请检查计划内容。": "Unable to encode JSON data. Check the plan contents.",
+        "操作已取消。": "The operation was cancelled.",
+        "文件不存在或已被移动，请重新选择。": "The file is missing or has moved. Choose it again.",
+        "没有权限读取文件，请检查文件的访问权限。": "Permission to read the file was denied. Check its access permissions.",
+        "没有权限保存文件，请选择可写入的位置。": "Permission to save the file was denied. Choose a writable location.",
+        "磁盘空间不足，请释放空间后重试。": "The disk is full. Free some space and try again.",
+        "保存位置为只读，请选择其他位置。": "The destination is read-only. Choose another location.",
+        "无法访问文件，请检查文件和保存位置后重试。": "Unable to access the file. Check the file and destination, then try again.",
+        "没有文件访问权限，请检查文件或保存位置。": "File access was denied. Check the file or destination permissions.",
+        "操作未能完成（{0}，错误代码 {1}）。": "The operation could not be completed ({0}, error code {1}).",
+        "导出计划配置": "Export plan configuration",
+        "选择计划配置": "Choose plan configuration",
+        "选择工作日脚本": "Choose workday script",
+        "导出": "Export",
+        "打开": "Open",
+        "选择": "Choose",
+        "请求正文": "Body",
         "每周规则（四选一）": "Weekly rule (choose one)",
         "指定星期": "Selected weekdays",
         "仅在已确认的工作日进入今日计划。切回指定星期时保留之前选择的日期。": "Appears only on confirmed workdays. Switching back to selected weekdays restores your previous selection.",
