@@ -1,0 +1,415 @@
+import AppKit
+import SwiftUI
+
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    var store: PlanStore!
+    var window: NSWindow!
+    var panel: NSPanel!
+    var statusItem: NSStatusItem!
+    var timer: Timer?
+    var dayTimer: Timer?
+    var settingsWindow: NSWindow?
+    var monitor: Any?
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if !CommandLine.arguments.contains("--isolated") {
+            let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "local.iplan.desktop").filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+            if let other = others.first { other.activate(options: [.activateIgnoringOtherApps]); NSApp.terminate(nil); return }
+        }
+        let override = ProcessInfo.processInfo.environment["IPLAN_DATA_DIR"]
+        let directory = override.map { URL(fileURLWithPath: $0) } ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("IPlan")
+        let preview = CommandLine.arguments.first { $0.hasPrefix("--preview=") }?.replacingOccurrences(of: "--preview=", with: "") ?? "today"
+        let smoke = CommandLine.arguments.contains("--smoke-test") && CommandLine.arguments.contains("--isolated") && override != nil
+        if smoke {
+            store = PlanStore(url: directory.appendingPathComponent("plans.json"), workdayFetcher: { _,_,_ in throw DataIssue.invalid(L("工作日渠道暂不可用。")) }, retryDelays: [0,0])
+        } else { store = PlanStore(url: directory.appendingPathComponent("plans.json")) }
+        if smoke { store.preferences { $0.language = CommandLine.arguments.contains("--english") ? .en : .zh } }
+        if smoke && preview == "panel-empty" { store.commit(Database()); store.preferences { $0.language = CommandLine.arguments.contains("--english") ? .en : .zh } }
+        if smoke && preview == "stats-cleared" { store.clearCompletionLogs() }
+        if smoke && ["workday-settings", "workday-shell", "workday-gate", "panel-gate", "editor-workday", "editor-custom", "editor-ab-sunday", "editor-week-modes"].contains(preview) {
+            store.preferences {
+                $0.dayStartHour = 3; $0.workday.enabled = true
+                $0.workday.url = "https://example.com/workday?date={date}&tz={timezone}"
+                if preview == "workday-shell" { $0.workday.source = .shell; $0.workday.scriptPath = "/path/to/workday.sh" }
+            }
+            if ["editor-workday", "editor-custom", "editor-ab-sunday", "editor-week-modes"].contains(preview) { store.confirmWorkday(true) }
+        }
+        if smoke { NSApp.appearance = NSAppearance(named: CommandLine.arguments.contains("--light") ? .aqua : .darkAqua) }
+        buildMenus()
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 710), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.title = L("IPlan · 今日计划"); window.isReleasedWhenClosed = false; window.delegate = self
+        window.minSize = NSSize(width: 740, height: 640); window.center()
+        let initialPage: Page = smoke && ["plans", "plans-batch"].contains(preview) ? .plans : smoke && ["stats", "stats-cleared"].contains(preview) ? .stats : .today
+        var initialEditor: Plan?
+        if smoke && preview.hasPrefix("editor") {
+            var draft = Plan(title: L("学习 15 个单词"), rhythm: .weekly, weekdays: [3, 5])
+            if preview == "editor-month" { draft.title = L("参加社交组织"); draft.rhythm = .monthly; draft.monthDays = [1, 10, 12] }
+            if preview == "editor-todo" || preview == "editor-todo-due" { draft.title = L("整理书架"); draft.kind = .todo; draft.rhythm = .once; draft.due = preview == "editor-todo-due" ? Date() : nil }
+            if preview == "editor-once" { draft.title = L("提交资料"); draft.kind = .deadline; draft.rhythm = .once }
+            if preview == "editor-deadline" { draft.title = L("交房租"); draft.kind = .deadline; draft.rhythm = .monthly }
+            if preview == "editor-workday" { draft.weeklyMode = .abWeekendOff; draft.weekAnchor = store.planner.key(store.planner.monday(of: store.planDate)) }
+            if preview == "editor-custom" { draft.weeklyMode = .customWorkday }
+            if preview == "editor-ab-sunday" { draft.weeklyMode = .abSundayOff; draft.weekAnchor = store.planner.key(store.planner.monday(of: store.planDate)) }
+            initialEditor = draft
+        }
+        window.contentView = NSHostingView(rootView: RootView(store: store, initialPage: initialPage, initialEditor: initialEditor, initialStatistics: smoke && preview == "plan-stats" ? store.db.plans.first : nil, initialFilter: smoke && preview == "todos" ? "普通任务" : "全部", initialSelecting: smoke && preview == "plans-batch", showMain: { [weak self] in self?.showMain() }))
+        if !CommandLine.arguments.contains("--isolated") { window.setFrameAutosaveName("IPlanMain") }
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 390, height: 570), styleMask: [.titled, .closable, .resizable, .utilityWindow], backing: .buffered, defer: false)
+        panel.title = L("今日计划"); panel.isReleasedWhenClosed = false; panel.hidesOnDeactivate = false
+        panel.minSize = NSSize(width: 380, height: 520); panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.contentView = NSHostingView(rootView: RootView(store: store, compact: true, showMain: { [weak self] in self?.showMain() }))
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.button?.target = self; statusItem.button?.action = #selector(statusClicked(_:))
+        statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        store.onChange = { [weak self] in self?.synchronize() }; store.openSettings = { [weak self] in self?.showWorkdaySettings() }; synchronize()
+        timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in Task { @MainActor in self?.store.refresh() } }
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(wake), name: NSWorkspace.didWakeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(wake), name: NSNotification.Name.NSCalendarDayChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(wake), name: NSNotification.Name.NSSystemTimeZoneDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(sheetWillBegin(_:)), name: NSWindow.willBeginSheetNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(sheetBecameKey(_:)), name: NSWindow.didBecomeKeyNotification, object: nil)
+        monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            Task { @MainActor in self?.dismissPanelIfNeeded() }
+        }
+        if smoke {
+            if ["panel", "panel-empty", "panel-gate"].contains(preview) {
+                store.preferences { $0.pinned = true }
+                showPanel()
+            } else { showMain() }
+            if preview == "workday-settings" || preview == "workday-shell" { showWorkdaySettings() }
+            if preview == "cleanup-dialog" { store.makeClearCompletionAlert().beginSheetModal(for: window) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.captureSmoke() }
+        } else { showMain(); store.reconcileWorkday() }
+    }
+    func synchronize() {
+        if !CommandLine.arguments.contains("--smoke-test") { applyTheme() }
+        statusItem?.button?.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: L("IPlan 今日计划"))
+        statusItem?.button?.title = " \(store.pending.count)"
+        statusItem?.button?.toolTip = L("IPlan · {0} 项待办；左键打开，右键菜单" , store.pending.count)
+        window?.title = L("IPlan · 今日计划"); panel?.title = L("今日计划"); settingsWindow?.title = L("每日切换与工作日")
+        buildMenus()
+        panel?.level = store.db.preferences.pinned ? .floating : .normal
+        scheduleDayBoundary()
+    }
+    func scheduleDayBoundary() {
+        guard store != nil else { return }
+        let next = store.planner.nextBoundary(after: Date())
+        if dayTimer?.isValid == true && dayTimer?.fireDate == next { return }
+        dayTimer?.invalidate()
+        dayTimer = Timer(fire: next, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.store.refresh(); self?.scheduleDayBoundary() }
+        }
+        if let dayTimer { RunLoop.main.add(dayTimer, forMode: .common) }
+    }
+    @objc func showWorkdaySettings() {
+        if let settingsWindow, settingsWindow.isVisible { NSApp.activate(ignoringOtherApps: true); settingsWindow.makeKeyAndOrderFront(nil); return }
+        let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 680), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        settings.title = L("每日切换与工作日"); settings.isReleasedWhenClosed = false; settings.delegate = self
+        settings.contentView = NSHostingView(rootView: WorkdaySettingsView(store: store, close: { [weak settings] in settings?.orderOut(nil) }))
+        settings.center(); settingsWindow = settings
+        NSApp.activate(ignoringOtherApps: true); settings.makeKeyAndOrderFront(nil)
+    }
+    @objc func retryWorkday() { store.refresh(); store.reconcileWorkday(force: true) }
+    func applyTheme() {
+        switch store.db.preferences.theme {
+        case .system: NSApp.appearance = nil
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+    @objc func wake() { store.refresh() }
+    @objc func sheetWillBegin(_ notification: Notification) {
+        // A sheet may open while another app owns keyboard focus.
+        let parent = notification.object as? NSWindow
+        parent?.attachedSheet?.preventsApplicationTerminationWhenModal = false
+        DispatchQueue.main.async { parent?.attachedSheet?.preventsApplicationTerminationWhenModal = false }
+    }
+    @objc func sheetBecameKey(_ notification: Notification) {
+        // Forms save only on the explicit Save action; quitting may discard an unsaved draft.
+        if let sheet = notification.object as? NSWindow, sheet.isSheet { sheet.preventsApplicationTerminationWhenModal = false }
+    }
+    @objc func showMain() {
+        panel?.orderOut(nil); NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil); store.refresh()
+    }
+    @objc func showPanel() {
+        store.refresh()
+        if let button = statusItem.button, let statusWindow = button.window {
+            let rect = statusWindow.convertToScreen(button.convert(button.bounds, to: nil))
+            let screen = statusWindow.screen?.visibleFrame ?? NSScreen.main!.visibleFrame
+            panel.setFrameOrigin(NSPoint(x: max(screen.minX, min(rect.maxX - panel.frame.width, screen.maxX - panel.frame.width)), y: screen.maxY - panel.frame.height - 5))
+        }
+        NSApp.activate(ignoringOtherApps: true); panel.makeKeyAndOrderFront(nil)
+    }
+    @objc func statusClicked(_ sender: Any?) {
+        store.refresh()
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
+            let menu = makeStatusMenu()
+            statusItem.menu = menu; statusItem.button?.performClick(nil); statusItem.menu = nil
+        } else if panel.isVisible { panel.orderOut(nil) } else { showPanel() }
+    }
+    func makeStatusMenu() -> NSMenu {
+        let menu = NSMenu()
+        addMenuAction(L("打开完整窗口"), action: #selector(showMain), to: menu)
+        addWorkdayAccess(to: menu)
+        menu.addItem(.separator())
+        addSettings(to: menu)
+        let reports = NSMenuItem(title: L("导出完成统计"), action: nil, keyEquivalent: "")
+        let periods = NSMenu()
+        for period in CompletionPeriod.allCases {
+            let item = NSMenuItem(title: period.title, action: #selector(exportCompletionsFromMenu(_:)), keyEquivalent: "")
+            item.target = self; item.representedObject = period.rawValue; periods.addItem(item)
+        }
+        reports.submenu = periods; menu.addItem(reports)
+        menu.addItem(.separator())
+        addMenuAction(L("退出 IPlan"), action: #selector(quit), to: menu)
+        return menu
+    }
+    func addMenuAction(_ title: String, action: Selector, to menu: NSMenu) {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self; menu.addItem(item)
+    }
+    func addSettings(to menu: NSMenu) {
+        let configuration = NSMenuItem(title: L("配置"), action: nil, keyEquivalent: "")
+        let configMenu = NSMenu(title: L("配置"))
+        addMenuAction(L("导出配置…"), action: #selector(exportFromMenu), to: configMenu)
+        addMenuAction(L("使用外部配置…"), action: #selector(importFromMenu), to: configMenu)
+        configuration.submenu = configMenu; menu.addItem(configuration)
+        let appearance = NSMenuItem(title: L("外观"), action: nil, keyEquivalent: "")
+        let themes = NSMenu(title: L("外观"))
+        for theme in AppTheme.allCases {
+            let item = NSMenuItem(title: theme.title, action: #selector(selectTheme(_:)), keyEquivalent: "")
+            item.target = self; item.representedObject = theme.rawValue
+            item.state = store.db.preferences.theme == theme ? .on : .off
+            themes.addItem(item)
+        }
+        appearance.submenu = themes; menu.addItem(appearance)
+        let language = NSMenuItem(title: L("语言"), action: nil, keyEquivalent: "")
+        let languages = NSMenu()
+        for option in AppLanguage.allCases {
+            let item = NSMenuItem(title: option.title, action: #selector(selectLanguage(_:)), keyEquivalent: "")
+            item.target = self; item.representedObject = option.rawValue
+            item.state = store.db.preferences.language == option ? .on : .off
+            languages.addItem(item)
+        }
+        language.submenu = languages; menu.addItem(language)
+    }
+    @discardableResult func addWorkdayAccess(to menu: NSMenu) -> NSMenuItem {
+        let item = NSMenuItem(title: L("每日切换与工作日设置…") + " · " + (store.db.preferences.workday.enabled ? L("已开启") : L("已关闭")), action: #selector(showWorkdaySettings), keyEquivalent: "")
+        item.target = self; item.toolTip = store.workdayMenuTitle
+        menu.addItem(item)
+        if store.db.preferences.workday.enabled { addMenuAction(L("重新获取今日工作日"), action: #selector(retryWorkday), to: menu) }
+        return item
+    }
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        guard store != nil else { return nil }
+        let menu = NSMenu()
+        addMenuAction(L("打开完整窗口"), action: #selector(showMain), to: menu)
+        addWorkdayAccess(to: menu)
+        menu.addItem(.separator()); addSettings(to: menu)
+        menu.addItem(.separator())
+        addMenuAction(L("清理完成日志…"), action: #selector(clearCompletionsFromDock), to: menu)
+        return menu
+    }
+    @objc func exportFromMenu() {
+        NSApp.activate(ignoringOtherApps: true); store.exportConfiguration()
+    }
+    @objc func importFromMenu() {
+        NSApp.activate(ignoringOtherApps: true); store.importConfiguration()
+    }
+    @objc func selectTheme(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let theme = AppTheme(rawValue: raw) else { return }
+        store.preferences { $0.theme = theme }; applyTheme()
+    }
+    @objc func selectLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let language = AppLanguage(rawValue: raw) else { return }
+        store.preferences { $0.language = language }
+    }
+    @objc func clearCompletionsFromDock() {
+        NSApp.activate(ignoringOtherApps: true); store.confirmClearCompletionLogs()
+    }
+    @objc func exportCompletionsFromMenu(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let period = CompletionPeriod(rawValue: raw) else { return }
+        NSApp.activate(ignoringOtherApps: true); store.exportCompletionReport(period)
+    }
+    func dismissPanelIfNeeded() {
+        guard panel?.attachedSheet == nil, !store.db.preferences.pinned else { return }
+        panel?.orderOut(nil)
+    }
+    func applicationDidResignActive(_ notification: Notification) { if store != nil { dismissPanelIfNeeded() } }
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        sender.orderOut(nil)
+        if sender === window { NSApp.setActivationPolicy(.accessory) }
+        return false
+    }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { if window != nil { showMain() }; return true }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        endSheets()
+        return .terminateNow
+    }
+    func applicationWillTerminate(_ notification: Notification) {
+        timer?.invalidate(); dayTimer?.invalidate(); store?.stopWorkdaySync(); WorkdayClient.cancelAllScripts(); if let monitor { NSEvent.removeMonitor(monitor) }
+    }
+    @objc func quit() { NSApp.terminate(nil) }
+    func buildMenus() {
+        let main = NSMenu()
+        let app = NSMenu(); app.addItem(withTitle: L("关于 IPlan"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        let preferences = addWorkdayAccess(to: app); preferences.keyEquivalent = ","
+        addSettings(to: app)
+        app.addItem(.separator()); app.addItem(withTitle: L("退出 IPlan"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let appItem = NSMenuItem(); appItem.submenu = app; main.addItem(appItem)
+        let edit = NSMenu(title: L("编辑"))
+        for (title, action, key) in [(L("撤销"), Selector(("undo:")), "z"), (L("剪切"), #selector(NSText.cut(_:)), "x"), (L("复制"), #selector(NSText.copy(_:)), "c"), (L("粘贴"), #selector(NSText.paste(_:)), "v"), (L("全选"), #selector(NSText.selectAll(_:)), "a")] { edit.addItem(withTitle: title, action: action, keyEquivalent: key) }
+        let editItem = NSMenuItem(); editItem.submenu = edit; main.addItem(editItem)
+        let windows = NSMenu(title: L("窗口")); windows.addItem(withTitle: L("关闭窗口"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let windowsItem = NSMenuItem(); windowsItem.submenu = windows; main.addItem(windowsItem)
+        NSApp.mainMenu = main
+    }
+    func captureSmoke() {
+        guard let path = ProcessInfo.processInfo.environment["IPLAN_SMOKE_OUTPUT"] else { NSApp.terminate(nil); return }
+        let source = settingsWindow?.isVisible == true ? settingsWindow! : panel.isVisible ? panel! : window.attachedSheet ?? window!
+        if source.isSheet {
+            guard !source.preventsApplicationTerminationWhenModal else { fputs("FAIL: editor blocks application termination\n", stderr); exit(1) }
+            var checks = ["editor allows normal application termination"]
+            func dateFields(in view: NSView) -> [NSDatePicker] {
+                (view as? NSDatePicker).map { [$0] } ?? view.subviews.flatMap { dateFields(in: $0) }
+            }
+            let fields = dateFields(in: source.contentView!)
+            let preview = CommandLine.arguments.first { $0.hasPrefix("--preview=") } ?? ""
+            if preview.contains("editor-") && preview != "--preview=editor-todo" {
+                guard !fields.isEmpty && fields.allSatisfy({ $0.locale?.identifier == Localization.locale.identifier }) else {
+                    fputs("FAIL: date field does not use selected language locale\n", stderr); exit(1)
+                }
+                checks.append("native date field uses selected language locale")
+            }
+            let data = try? JSONSerialization.data(withJSONObject: ["passed": checks.count, "checks": checks], options: [.prettyPrinted])
+            try? data?.write(to: URL(fileURLWithPath: path + ".checks.json"))
+        }
+        let view = source.contentView!
+        if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        }
+        endSheets()
+        if CommandLine.arguments.contains("--ui-checks") { verifyDesktop(path: path) }
+        NSApp.terminate(nil)
+    }
+    func endSheets() {
+        for parent in [window, panel] {
+            if let sheet = parent?.attachedSheet {
+                sheet.preventsApplicationTerminationWhenModal = false
+                parent?.endSheet(sheet); sheet.orderOut(nil)
+            }
+        }
+    }
+    func verifyDesktop(path: String) {
+        var checks: [String] = []
+        func check(_ condition: Bool, _ label: String) {
+            guard condition else { fputs("FAIL: \(label)\n", stderr); exit(1) }
+            checks.append(label)
+        }
+        let original = store.db
+        check(statusItem.button?.title == " \(store.pending.count)", "status count synchronized")
+        let menu = makeStatusMenu()
+        let configuration = menu.items.first { $0.title == L("配置") }?.submenu
+        check(configuration?.items.first { $0.title == L("导出配置…") }?.action == #selector(exportFromMenu), "configuration submenu exports plan definitions")
+        check(configuration?.items.first { $0.title == L("使用外部配置…") }?.action == #selector(importFromMenu), "configuration submenu applies JSON configuration")
+        check(!menu.items.contains { $0.title == L("打开小面板") }, "redundant panel menu entry removed")
+        func containsTask(_ menu: NSMenu) -> Bool {
+            menu.items.contains { item in
+                store.items.contains { item.representedObject as? String == $0.id } || item.submenu.map(containsTask) == true
+            }
+        }
+        check(!containsTask(menu), "status menu omits task list")
+        let dock = applicationDockMenu(NSApp)!
+        check(!containsTask(dock), "Dock menu omits task list")
+        check(!menu.items.contains { $0.action == #selector(clearCompletionsFromDock) }, "log cleanup absent from status menu")
+        check(dock.items.contains { $0.action == #selector(clearCompletionsFromDock) }, "log cleanup only in Dock menu")
+        let reports = menu.items.first { $0.title == L("导出完成统计") }?.submenu
+        check(reports?.items.count == CompletionPeriod.allCases.count, "completion export offers six calendar periods")
+        check(reports?.items.allSatisfy { $0.action == #selector(exportCompletionsFromMenu(_:)) && CompletionPeriod(rawValue: $0.representedObject as? String ?? "") != nil } == true, "completion export period action bindings")
+        check(!dock.items.contains { $0.title == L("导出完成统计") }, "completion export absent from Dock menu")
+        let statusSettings = menu.items.first { $0.action == #selector(showWorkdaySettings) }
+        check(statusSettings != nil, "status menu directly opens workday settings")
+        check(dock.items.contains { $0.action == #selector(showWorkdaySettings) && $0.toolTip == store.workdayMenuTitle }, "Dock directly shows workday settings and source status")
+        let appMenu = NSApp.mainMenu!.items.first!.submenu!
+        check(appMenu.items.contains { $0.action == #selector(showWorkdaySettings) && $0.keyEquivalent == "," }, "application menu offers workday settings with Command comma")
+        check(appMenu.items.contains { $0.title == L("配置") }, "configuration is accessible in application menu")
+        check(NSApp.sendAction(statusSettings!.action!, to: statusSettings!.target, from: statusSettings), "status settings action dispatch")
+        showWorkdaySettings()
+        check(settingsWindow?.isVisible == true, "separate workday settings window opens")
+        settingsWindow?.performClose(nil)
+        check(settingsWindow?.isVisible == false && window.isVisible, "closing settings retains main window")
+        store.preferences { $0.dayStartHour = 3 }
+        check(dayTimer?.isValid == true && Calendar.current.component(.hour, from: dayTimer!.fireDate) == 3, "daily job schedules configured rollover hour")
+        let warning = store.makeClearCompletionAlert()
+        check(warning.alertStyle == .warning && warning.informativeText == L("此操作会清空全部完成日志，之前完成任务的全部历史统计将消失。已完成的任务保持完成，现有计划、未完成进度及放弃记录保留。"), "cleanup dialog explicitly warns that all statistics disappear")
+        check(warning.buttons.first?.title == L("取消"), "cleanup dialog defaults to cancellation")
+        store.preferences { $0.pinned = false }
+        showPanel(); check(panel.isVisible, "menu panel opens")
+        dismissPanelIfNeeded(); check(!panel.isVisible, "transient panel dismisses")
+        store.preferences { $0.pinned = true }
+        showPanel(); dismissPanelIfNeeded(); check(panel.isVisible && panel.level == .floating, "pin keeps panel visible and floating")
+        store.preferences { $0.pinned = false }
+        dismissPanelIfNeeded(); check(!panel.isVisible && panel.level == .normal, "unpin restores auto-hide and normal level")
+        for theme in AppTheme.allCases {
+            let themes = makeStatusMenu().items.first { $0.title == L("外观") }!.submenu!
+            check(themes.items.count == 3 && themes.items.allSatisfy { $0.submenu == nil }, "appearance has exactly one submenu level")
+            let choice = themes.items.first { ($0.representedObject as? String) == theme.rawValue }!
+            check(NSApp.sendAction(choice.action!, to: choice.target, from: choice), "appearance action dispatch: " + theme.rawValue)
+            check(store.db.preferences.theme == theme, "appearance selection persisted: " + theme.rawValue)
+            let dockThemes = applicationDockMenu(NSApp)!.items.first { $0.title == L("外观") }!.submenu!
+            check(dockThemes.items.filter { $0.state == .on }.count == 1 && dockThemes.items.first { $0.state == .on }?.representedObject as? String == theme.rawValue, "Dock appearance checkmark synchronized")
+            let expected: NSAppearance.Name? = theme == .system ? nil : theme == .light ? .aqua : .darkAqua
+            check(NSApp.appearance?.name == expected, "theme applied: " + theme.rawValue)
+        }
+        for language in AppLanguage.allCases {
+            let languages = makeStatusMenu().items.first { $0.title == L("语言") }!.submenu!
+            let choice = languages.items.first { ($0.representedObject as? String) == language.rawValue }!
+            check(NSApp.sendAction(choice.action!, to: choice.target, from: choice), "language action dispatch: " + language.rawValue)
+            check(store.db.preferences.language == language && Localization.language == language, "language persisted and applied: " + language.rawValue)
+            let dockLanguages = applicationDockMenu(NSApp)!.items.first { $0.title == L("语言") }!.submenu!
+            check(dockLanguages.items.filter { $0.state == .on }.count == 1 && dockLanguages.items.first { $0.state == .on }?.representedObject as? String == language.rawValue, "Dock language checkmark synchronized")
+            check(window.title == L("IPlan · 今日计划") && panel.title == L("今日计划"), "window titles translated")
+        }
+        let output = URL(fileURLWithPath: path).deletingLastPathComponent()
+        func menuDescription(_ menu: NSMenu) -> [[String: Any]] {
+            menu.items.filter { !$0.isSeparatorItem }.map { item in
+                var value: [String: Any] = ["title": item.title]
+                if let action = item.action { value["action"] = NSStringFromSelector(action) }
+                if let submenu = item.submenu { value["items"] = menuDescription(submenu) }
+                if !item.keyEquivalent.isEmpty { value["keyEquivalent"] = item.keyEquivalent }
+                return value
+            }
+        }
+        let menus: [String: Any] = ["status": menuDescription(makeStatusMenu()), "Dock": menuDescription(applicationDockMenu(NSApp)!), "IPlan": menuDescription(NSApp.mainMenu!.items.first!.submenu!)]
+        try? JSONSerialization.data(withJSONObject: menus, options: [.prettyPrinted, .sortedKeys]).write(to: output.appendingPathComponent("native-menus.json"))
+        do {
+            try store.configurationData().write(to: output.appendingPathComponent("configuration-example.json"), options: .atomic)
+            for period in CompletionPeriod.allCases {
+                let report = CompletionReport(db: store.db, period: period, now: store.now)
+                try report.encoded().write(to: output.appendingPathComponent("completions-\(period.rawValue)-example.json"), options: .atomic)
+            }
+            check(true, "configuration and six completion reports written with production encoders")
+        } catch { check(false, "export encoders must produce writable JSON") }
+        store.commit(original)
+        check(store.db == original, "desktop test restores fixture")
+        panel.orderOut(nil); window.performClose(nil)
+        check(!window.isVisible, "close hides main window")
+        check(!applicationShouldTerminateAfterLastWindowClosed(NSApp), "menu app remains running")
+        showMain(); check(window.isVisible, "main window reopens")
+        let data = try? JSONSerialization.data(withJSONObject: ["passed": checks.count, "checks": checks], options: [.prettyPrinted, .sortedKeys])
+        try? data?.write(to: URL(fileURLWithPath: path + ".checks.json"))
+        print("PASS: \(checks.count) native desktop checks")
+    }
+}
+
+@main struct IPlanMain {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate(); app.delegate = delegate; app.setActivationPolicy(.regular)
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}

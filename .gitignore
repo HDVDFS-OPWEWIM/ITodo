@@ -1,0 +1,20 @@
+# macOS metadata
+.DS_Store
+._*
+
+# Local build products and compiler caches
+.cache/
+.build.*/
+.test.*/
+IPlan.app/
+
+# Generated verification screenshots, reports, and isolated demo databases.
+# Curated README screenshots live in asset/ and are included in the repository.
+Verification/
+
+# Local plan data and manually exported reports do not belong in source control.
+plans.json
+plans.json.backup
+plans.json.unreadable-*
+IPlan-config-*.json
+IPlan-completions-*.json
