@@ -11,7 +11,7 @@ enum WorkdayClient {
         shellLock.lock(); defer { shellLock.unlock() }
         guard !shuttingDown else { throw CancellationError() }
         var pid: pid_t = 0
-        guard spawn(&pid) == 0 else { throw DataIssue.invalid("无法启动 shell 脚本。") }
+        guard spawn(&pid) == 0 else { throw DataIssue.invalid(.errorShellLaunch) }
         shellGroups.insert(pid)
         return pid
     }
@@ -34,7 +34,7 @@ enum WorkdayClient {
         // Encode variable values without allowing them to introduce query separators.
         let escapedZone = timeZone.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? timeZone
         let address = settings.url.replacingOccurrences(of: "{date}", with: date).replacingOccurrences(of: "{timezone}", with: escapedZone)
-        guard let url = URL(string: address), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { throw DataIssue.invalid("请填写有效的 HTTP 或 HTTPS 地址。") }
+        guard let url = URL(string: address), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { throw DataIssue.invalid(.errorHttpUrl) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
         request.httpMethod = settings.method
         let headers = try JSONDecoder().decode([String: String].self, from: Data(settings.headers.utf8))
@@ -49,16 +49,16 @@ enum WorkdayClient {
         defer { if suppliedSession == nil { session.invalidateAndCancel() } }
         do {
             let (bytes, response) = try await session.bytes(for: request)
-            guard let response = response as? HTTPURLResponse, (200...299).contains(response.statusCode) else { throw DataIssue.invalid("HTTP 请求未返回成功状态。") }
+            guard let response = response as? HTTPURLResponse, (200...299).contains(response.statusCode) else { throw DataIssue.invalid(.errorHttpStatus) }
             var data = Data()
             for try await byte in bytes {
-                guard data.count < 65_536 else { throw DataIssue.invalid("响应超过 64 KB。") }
+                guard data.count < 65_536 else { throw DataIssue.invalid(.errorHttpResponseSize) }
                 data.append(byte)
             }
             return try WorkdayPayload.decode(data, date: date)
         } catch is CancellationError { throw CancellationError() }
         catch let error as DataIssue { throw error }
-        catch { throw DataIssue.invalid("HTTP 请求失败或超时。") }
+        catch { throw DataIssue.invalid(.errorHttpRequest) }
     }
     static func shell(_ settings: WorkdaySettings, date: String, timeZone: String, timeout: TimeInterval = 8) async throws -> WorkdayPayload {
         try Task.checkCancellation()
@@ -97,20 +97,20 @@ enum WorkdayClient {
             let ended = waitpid(pid, &status, WNOHANG)
             if ended == pid {
                 reaped = true
-                guard status == 0 else { throw DataIssue.invalid("shell 脚本未成功退出。") }
+                guard status == 0 else { throw DataIssue.invalid(.errorShellExit) }
                 break
             }
-            guard ended >= 0 else { throw DataIssue.invalid("无法读取 shell 执行状态。") }
+            guard ended >= 0 else { throw DataIssue.invalid(.errorShellStatus) }
             for file in [out, err] {
                 let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.intValue ?? 0
-                guard size <= 65_536 else { throw DataIssue.invalid("脚本输出超过 64 KB。") }
+                guard size <= 65_536 else { throw DataIssue.invalid(.errorShellOutputSize) }
             }
-            guard ProcessInfo.processInfo.systemUptime < deadline else { throw DataIssue.invalid("shell 脚本执行超时。") }
+            guard ProcessInfo.processInfo.systemUptime < deadline else { throw DataIssue.invalid(.errorShellTimeout) }
             try await Task.sleep(nanoseconds: 50_000_000)
         }
         for file in [out, err] {
             let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.intValue ?? 0
-            guard size <= 65_536 else { throw DataIssue.invalid("脚本输出超过 64 KB。") }
+            guard size <= 65_536 else { throw DataIssue.invalid(.errorShellOutputSize) }
         }
         return try WorkdayPayload.decode(Data(contentsOf: out), date: date)
     }

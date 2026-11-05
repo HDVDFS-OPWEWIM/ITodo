@@ -1,0 +1,1462 @@
+[
+  {
+    "key": "action.add",
+    "en": "Add",
+    "zh": "添加"
+  },
+  {
+    "key": "action.addKind",
+    "en": "Add {0}",
+    "zh": "添加{0}"
+  },
+  {
+    "key": "action.addTask",
+    "en": "Add task",
+    "zh": "添加任务"
+  },
+  {
+    "key": "action.cancel",
+    "en": "Cancel",
+    "zh": "取消"
+  },
+  {
+    "key": "action.choose",
+    "en": "Choose",
+    "zh": "选择"
+  },
+  {
+    "key": "action.chooseFile",
+    "en": "Choose file…",
+    "zh": "选择文件…"
+  },
+  {
+    "key": "action.clearLogs",
+    "en": "Clear completion logs",
+    "zh": "清理完成日志"
+  },
+  {
+    "key": "action.close",
+    "en": "Close",
+    "zh": "关闭"
+  },
+  {
+    "key": "action.copy",
+    "en": "Copy",
+    "zh": "复制"
+  },
+  {
+    "key": "action.cut",
+    "en": "Cut",
+    "zh": "剪切"
+  },
+  {
+    "key": "action.decreaseCount",
+    "en": "Decrease count",
+    "zh": "减少一次"
+  },
+  {
+    "key": "action.delete",
+    "en": "Delete",
+    "zh": "删除"
+  },
+  {
+    "key": "action.deletePlan",
+    "en": "Delete plan…",
+    "zh": "删除计划…"
+  },
+  {
+    "key": "action.deletePlansRecords",
+    "en": "Delete plans and records",
+    "zh": "删除计划及记录"
+  },
+  {
+    "key": "action.disableRepeat",
+    "en": "Turn off repetition",
+    "zh": "改为不重复"
+  },
+  {
+    "key": "action.edit",
+    "en": "Edit",
+    "zh": "编辑"
+  },
+  {
+    "key": "action.editPlan",
+    "en": "Edit plan",
+    "zh": "编辑计划"
+  },
+  {
+    "key": "action.export",
+    "en": "Export",
+    "zh": "导出"
+  },
+  {
+    "key": "action.markComplete",
+    "en": "Mark complete",
+    "zh": "标记完成"
+  },
+  {
+    "key": "action.ok",
+    "en": "OK",
+    "zh": "好"
+  },
+  {
+    "key": "action.open",
+    "en": "Open",
+    "zh": "打开"
+  },
+  {
+    "key": "action.openSettings",
+    "en": "Open settings",
+    "zh": "打开设置"
+  },
+  {
+    "key": "action.paste",
+    "en": "Paste",
+    "zh": "粘贴"
+  },
+  {
+    "key": "action.reactivate",
+    "en": "Reactivate",
+    "zh": "再次激活"
+  },
+  {
+    "key": "action.refreshWorkday",
+    "en": "Refresh today's workday status",
+    "zh": "重新获取今日工作日"
+  },
+  {
+    "key": "action.restore",
+    "en": "Restore",
+    "zh": "恢复"
+  },
+  {
+    "key": "action.restoreToday",
+    "en": "Restore today's task",
+    "zh": "恢复今天的任务"
+  },
+  {
+    "key": "action.retry",
+    "en": "Retry",
+    "zh": "重新获取"
+  },
+  {
+    "key": "action.savePlan",
+    "en": "Save plan",
+    "zh": "保存计划"
+  },
+  {
+    "key": "action.saveSettings",
+    "en": "Save settings",
+    "zh": "保存设置"
+  },
+  {
+    "key": "action.selectAll",
+    "en": "Select all",
+    "zh": "全选"
+  },
+  {
+    "key": "action.skipToday",
+    "en": "Skip today",
+    "zh": "今天放弃"
+  },
+  {
+    "key": "action.testConfiguration",
+    "en": "Test configuration",
+    "zh": "测试当前配置"
+  },
+  {
+    "key": "action.undo",
+    "en": "Undo",
+    "zh": "撤销"
+  },
+  {
+    "key": "action.useConfiguration",
+    "en": "Use external configuration",
+    "zh": "使用外部配置"
+  },
+  {
+    "key": "action.viewStatistics",
+    "en": "View task statistics",
+    "zh": "查看此计划统计"
+  },
+  {
+    "key": "app.accessibilityLabel",
+    "en": "IPlan Today",
+    "zh": "IPlan 今日计划"
+  },
+  {
+    "key": "app.statusTooltip",
+    "en": "IPlan · {0} pending; click to open, right-click for menu",
+    "zh": "IPlan · {0} 项待办；左键打开，右键菜单"
+  },
+  {
+    "key": "app.tagline",
+    "en": "Make room for what matters today.",
+    "zh": "把想做的事，放进今天。"
+  },
+  {
+    "key": "app.windowTitle",
+    "en": "IPlan · Today",
+    "zh": "IPlan · 今日计划"
+  },
+  {
+    "key": "appearance.dark",
+    "en": "Dark",
+    "zh": "深色"
+  },
+  {
+    "key": "appearance.light",
+    "en": "Light",
+    "zh": "浅色"
+  },
+  {
+    "key": "appearance.system",
+    "en": "System",
+    "zh": "跟随系统"
+  },
+  {
+    "key": "cleanup.message",
+    "en": "This clears all completion logs and removes all historical completion statistics. Completed tasks stay completed. Plans, unfinished progress, and skip records are kept.",
+    "zh": "此操作会清空全部完成日志，之前完成任务的全部历史统计将消失。已完成的任务保持完成，现有计划、未完成进度及放弃记录保留。"
+  },
+  {
+    "key": "cleanup.title",
+    "en": "Clear all completion logs?",
+    "zh": "清理全部完成日志？"
+  },
+  {
+    "key": "common.completed",
+    "en": "Completed",
+    "zh": "已完成"
+  },
+  {
+    "key": "common.off",
+    "en": "Off",
+    "zh": "已关闭"
+  },
+  {
+    "key": "common.on",
+    "en": "On",
+    "zh": "已开启"
+  },
+  {
+    "key": "common.pending",
+    "en": "Pending",
+    "zh": "未完成"
+  },
+  {
+    "key": "common.selected",
+    "en": "Selected",
+    "zh": "已选择"
+  },
+  {
+    "key": "common.unselected",
+    "en": "Not selected",
+    "zh": "未选择"
+  },
+  {
+    "key": "configuration.replaceMessage",
+    "en": "Replace current plans with {0} plans from this file. Local completion records, language, and appearance settings are kept and are not imported.",
+    "zh": "将使用文件中的 {0} 个计划替换当前计划。本机完成记录、语言和外观设置保留，不会从文件导入。"
+  },
+  {
+    "key": "configuration.replaceTitle",
+    "en": "Replace all plans with an external configuration?",
+    "zh": "使用外部配置替换全部计划？"
+  },
+  {
+    "key": "data.localStorage",
+    "en": "Stored on this Mac",
+    "zh": "仅存本机"
+  },
+  {
+    "key": "data.protected",
+    "en": "Data protected · Restore plans from external configuration",
+    "zh": "数据受保护 · 可使用外部配置恢复计划"
+  },
+  {
+    "key": "editor.cancelRepeatHint",
+    "en": "Click the selected interval again to turn off repetition.",
+    "zh": "再次点击已选周期可取消重复，保留到期日。"
+  },
+  {
+    "key": "editor.deadlineHint",
+    "en": "Available as soon as created. Overdue tasks stay on the list; each repeat cycle has its own record. Missing month-end or leap dates use the last day of the month.",
+    "zh": "创建后即可在清单中处理。到期未完成会持续保留；重复任务按周期分别记录。月末/闰日到期在短月份取最后一天。"
+  },
+  {
+    "key": "editor.dueDate",
+    "en": "Due date",
+    "zh": "到期日"
+  },
+  {
+    "key": "editor.firstDueDate",
+    "en": "First due date",
+    "zh": "首次到期日"
+  },
+  {
+    "key": "editor.frequency",
+    "en": "Frequency",
+    "zh": "出现频率"
+  },
+  {
+    "key": "editor.legacyRepeatHint",
+    "en": "This task uses a legacy daily or weekly schedule. Choose monthly, yearly, or no repeat to save. Cancel keeps the original schedule.",
+    "zh": "此任务使用旧版按天或按周重复规则。请选择每月、每年，或改为不重复后保存；取消不会改变原规则。"
+  },
+  {
+    "key": "editor.notePlaceholder",
+    "en": "Notes (optional)",
+    "zh": "备注（可选）"
+  },
+  {
+    "key": "editor.repeatInterval",
+    "en": "Every {0} {1}",
+    "zh": "每 {0} {1}"
+  },
+  {
+    "key": "editor.repeatOptional",
+    "en": "Repeat (optional)",
+    "zh": "重复（可选）"
+  },
+  {
+    "key": "editor.routineHint",
+    "en": "Shown only on scheduled days. Unfinished routines do not carry over. Right-click to skip today.",
+    "zh": "只在指定日期出现；今天未完成不会积压到明天。右键可标记今天放弃。"
+  },
+  {
+    "key": "editor.scheduleChangeHint",
+    "en": "Schedule changes affect future lists. Saved completion records are retained.",
+    "zh": "修改重复规则会影响后续清单；已保存的完成记录保留。"
+  },
+  {
+    "key": "editor.setDueDate",
+    "en": "Set a due date",
+    "zh": "设置到期日期"
+  },
+  {
+    "key": "editor.startDate",
+    "en": "Start date",
+    "zh": "开始日期"
+  },
+  {
+    "key": "editor.title",
+    "en": "What would you like to do?",
+    "zh": "想做什么"
+  },
+  {
+    "key": "editor.titlePlaceholder",
+    "en": "For example: learn 15 words",
+    "zh": "例如：学习 15 个单词"
+  },
+  {
+    "key": "editor.todoHint",
+    "en": "A general task stays on your list until completed. The due date is optional.",
+    "zh": "普通待办，未完成会一直保留。到期日期可选，不设置就没有截止限制。"
+  },
+  {
+    "key": "editor.type",
+    "en": "Type",
+    "zh": "类型"
+  },
+  {
+    "key": "error.cancelled",
+    "en": "The operation was cancelled.",
+    "zh": "操作已取消。"
+  },
+  {
+    "key": "error.configurationApply",
+    "en": "Could not apply configuration: {0}",
+    "zh": "使用配置失败：{0}"
+  },
+  {
+    "key": "error.configurationVersion",
+    "en": "This configuration version is not supported.",
+    "zh": "不支持此配置版本。"
+  },
+  {
+    "key": "error.databaseInvalid",
+    "en": "Invalid data format.",
+    "zh": "数据格式无效。"
+  },
+  {
+    "key": "error.databaseProtected",
+    "en": "Unable to read current data. Restore a valid JSON configuration first.",
+    "zh": "当前数据读取失败。请先使用有效的 JSON 配置恢复。"
+  },
+  {
+    "key": "error.databaseRead",
+    "en": "Unable to read local data. The original file is protected and writes are disabled. Restore plan definitions via Configuration → Use external configuration.\n{0}",
+    "zh": "无法读取本地数据，已保护原文件，暂停写入。可通过“配置 → 使用外部配置”恢复。\n{0}"
+  },
+  {
+    "key": "error.databaseVersion",
+    "en": "This data version is not supported.",
+    "zh": "不支持此数据版本。"
+  },
+  {
+    "key": "error.diskFull",
+    "en": "The disk is full. Free some space and try again.",
+    "zh": "磁盘空间不足，请释放空间后重试。"
+  },
+  {
+    "key": "error.export",
+    "en": "Export failed: {0}",
+    "zh": "导出失败：{0}"
+  },
+  {
+    "key": "error.fileAccess",
+    "en": "Unable to access the file. Check the file and destination, then try again.",
+    "zh": "无法访问文件，请检查文件和保存位置后重试。"
+  },
+  {
+    "key": "error.fileMissing",
+    "en": "The file is missing or has moved. Choose it again.",
+    "zh": "文件不存在或已被移动，请重新选择。"
+  },
+  {
+    "key": "error.filePermission",
+    "en": "File access was denied. Check the file or destination permissions.",
+    "zh": "没有文件访问权限，请检查文件或保存位置。"
+  },
+  {
+    "key": "error.fileReadPermission",
+    "en": "Permission to read the file was denied. Check its access permissions.",
+    "zh": "没有权限读取文件，请检查文件的访问权限。"
+  },
+  {
+    "key": "error.fileWritePermission",
+    "en": "Permission to save the file was denied. Choose a writable location.",
+    "zh": "没有权限保存文件，请选择可写入的位置。"
+  },
+  {
+    "key": "error.httpHeaders",
+    "en": "Headers must be a JSON object with string keys and values.",
+    "zh": "Headers 必须是字符串键值组成的 JSON 对象。"
+  },
+  {
+    "key": "error.httpMethod",
+    "en": "Choose GET or POST.",
+    "zh": "请求方法请选择 GET 或 POST。"
+  },
+  {
+    "key": "error.httpRequest",
+    "en": "HTTP request failed or timed out.",
+    "zh": "HTTP 请求失败或超时。"
+  },
+  {
+    "key": "error.httpResponseSize",
+    "en": "Response exceeds 64 KB.",
+    "zh": "响应超过 64 KB。"
+  },
+  {
+    "key": "error.httpStatus",
+    "en": "The HTTP response was not successful.",
+    "zh": "HTTP 请求未返回成功状态。"
+  },
+  {
+    "key": "error.httpUrl",
+    "en": "Enter a valid HTTP or HTTPS URL.",
+    "zh": "请填写有效的 HTTP 或 HTTPS 地址。"
+  },
+  {
+    "key": "error.jsonDecode",
+    "en": "Unable to parse JSON data. Check the file contents and format.",
+    "zh": "无法解析 JSON 数据，请检查文件内容与格式。"
+  },
+  {
+    "key": "error.jsonEncode",
+    "en": "Unable to encode JSON data. Check the plan contents.",
+    "zh": "无法生成 JSON 数据，请检查计划内容。"
+  },
+  {
+    "key": "error.readOnlyDestination",
+    "en": "The destination is read-only. Choose another location.",
+    "zh": "保存位置为只读，请选择其他位置。"
+  },
+  {
+    "key": "error.rolloverHour",
+    "en": "Day rollover must be between 00:00 and 06:00.",
+    "zh": "每日切换时间应为 00:00 至 06:00。"
+  },
+  {
+    "key": "error.save",
+    "en": "Could not save this change: {0}",
+    "zh": "保存失败，本次修改未生效：{0}"
+  },
+  {
+    "key": "error.shellExit",
+    "en": "Shell script exited unsuccessfully.",
+    "zh": "shell 脚本未成功退出。"
+  },
+  {
+    "key": "error.shellLaunch",
+    "en": "Unable to launch shell script.",
+    "zh": "无法启动 shell 脚本。"
+  },
+  {
+    "key": "error.shellOutputSize",
+    "en": "Script output exceeds 64 KB.",
+    "zh": "脚本输出超过 64 KB。"
+  },
+  {
+    "key": "error.shellPath",
+    "en": "Choose a readable local shell script.",
+    "zh": "请选择可读取的本地 shell 脚本文件。"
+  },
+  {
+    "key": "error.shellStatus",
+    "en": "Unable to read shell exit status.",
+    "zh": "无法读取 shell 执行状态。"
+  },
+  {
+    "key": "error.shellTimeout",
+    "en": "Shell script timed out.",
+    "zh": "shell 脚本执行超时。"
+  },
+  {
+    "key": "error.unknown",
+    "en": "The operation could not be completed ({0}, error code {1}).",
+    "zh": "操作未能完成（{0}，错误代码 {1}）。"
+  },
+  {
+    "key": "error.workdayDateMismatch",
+    "en": "The response date does not match the requested plan day.",
+    "zh": "响应日期与请求的计划日不一致。"
+  },
+  {
+    "key": "error.workdayResponse",
+    "en": "Return JSON with a boolean isWorkday, up to 64 KB.",
+    "zh": "响应必须是包含布尔值 isWorkday 的 JSON，且不超过 64 KB。"
+  },
+  {
+    "key": "error.workdayTest",
+    "en": "Test failed: {0}",
+    "zh": "测试失败：{0}"
+  },
+  {
+    "key": "error.workdayUnavailable",
+    "en": "Workday source is temporarily unavailable.",
+    "zh": "工作日渠道暂不可用。"
+  },
+  {
+    "key": "format.dateValue",
+    "en": "{0}: {1}",
+    "zh": "{0}：{1}"
+  },
+  {
+    "key": "format.listSeparator",
+    "en": ", ",
+    "zh": "、"
+  },
+  {
+    "key": "history.activePlans",
+    "en": "Active plans",
+    "zh": "运行中计划"
+  },
+  {
+    "key": "history.byPlan",
+    "en": "By plan",
+    "zh": "按计划统计"
+  },
+  {
+    "key": "history.completedCount",
+    "en": "{0} completed",
+    "zh": "{0} 次完成"
+  },
+  {
+    "key": "history.countingHint",
+    "en": "Statistics use the actual completion date. A multi-count target counts as one completion. Due-task skips are counted once per cycle.",
+    "zh": "统计以实际完成日期计算；每天的多次目标完成后计为一次计划完成。到期任务的放弃记录以周期计，同周期多天放弃记一条。"
+  },
+  {
+    "key": "history.heading",
+    "en": "Every completed task counts",
+    "zh": "每一次完成，都有记录"
+  },
+  {
+    "key": "history.lastSevenDays",
+    "en": "Last 7 days · Completions",
+    "zh": "最近 7 天 · 完成次数"
+  },
+  {
+    "key": "history.lastThirtyDays",
+    "en": "Last 30 days",
+    "zh": "近 30 天"
+  },
+  {
+    "key": "history.pastTask",
+    "en": "Past task",
+    "zh": "历史任务"
+  },
+  {
+    "key": "history.recent",
+    "en": "Recently completed",
+    "zh": "最近完成"
+  },
+  {
+    "key": "history.skipCount",
+    "en": "· {0} skip records",
+    "zh": "· {0} 次放弃记录"
+  },
+  {
+    "key": "history.total",
+    "en": "Total completed",
+    "zh": "累计完成"
+  },
+  {
+    "key": "language.chinese",
+    "en": "中文",
+    "zh": "中文"
+  },
+  {
+    "key": "language.english",
+    "en": "English",
+    "zh": "English"
+  },
+  {
+    "key": "menu.about",
+    "en": "About IPlan",
+    "zh": "关于 IPlan"
+  },
+  {
+    "key": "menu.appearance",
+    "en": "Appearance",
+    "zh": "外观"
+  },
+  {
+    "key": "menu.clearLogs",
+    "en": "Clear completion logs…",
+    "zh": "清理完成日志…"
+  },
+  {
+    "key": "menu.closeWindow",
+    "en": "Close window",
+    "zh": "关闭窗口"
+  },
+  {
+    "key": "menu.configuration",
+    "en": "Configuration",
+    "zh": "配置"
+  },
+  {
+    "key": "menu.exportCompletions",
+    "en": "Export completion statistics",
+    "zh": "导出完成统计"
+  },
+  {
+    "key": "menu.exportConfiguration",
+    "en": "Export configuration…",
+    "zh": "导出配置…"
+  },
+  {
+    "key": "menu.importConfiguration",
+    "en": "Use external configuration…",
+    "zh": "使用外部配置…"
+  },
+  {
+    "key": "menu.language",
+    "en": "Language",
+    "zh": "语言"
+  },
+  {
+    "key": "menu.openMainWindow",
+    "en": "Open main window",
+    "zh": "打开完整窗口"
+  },
+  {
+    "key": "menu.openPanel",
+    "en": "Open panel",
+    "zh": "打开小面板"
+  },
+  {
+    "key": "menu.quit",
+    "en": "Quit IPlan",
+    "zh": "退出 IPlan"
+  },
+  {
+    "key": "menu.window",
+    "en": "Window",
+    "zh": "窗口"
+  },
+  {
+    "key": "menu.workdaySettings",
+    "en": "Day rollover and workday settings…",
+    "zh": "每日切换与工作日设置…"
+  },
+  {
+    "key": "monthly.days",
+    "en": "Days of the month · Select multiple",
+    "zh": "每月日期 · 可多选"
+  },
+  {
+    "key": "monthly.invert",
+    "en": "Invert",
+    "zh": "反选"
+  },
+  {
+    "key": "monthly.missingDayHint",
+    "en": "Missing dates are skipped. For example, the 31st does not move to the 30th.",
+    "zh": "当月没有所选日期时，该日期跳过。例：31 日不会移到 30 日。"
+  },
+  {
+    "key": "monthly.reset",
+    "en": "Reset",
+    "zh": "重置"
+  },
+  {
+    "key": "navigation.view",
+    "en": "View",
+    "zh": "视图"
+  },
+  {
+    "key": "panel.chooseConfiguration",
+    "en": "Choose plan configuration",
+    "zh": "选择计划配置"
+  },
+  {
+    "key": "panel.chooseWorkdayScript",
+    "en": "Choose workday script",
+    "zh": "选择工作日脚本"
+  },
+  {
+    "key": "panel.dismissHint",
+    "en": "Click outside to dismiss",
+    "zh": "点击外部收起"
+  },
+  {
+    "key": "panel.exportConfiguration",
+    "en": "Export plan configuration",
+    "zh": "导出计划配置"
+  },
+  {
+    "key": "panel.pinHint",
+    "en": "Keep this panel visible and on top",
+    "zh": "窗口置顶；开启后保持显示"
+  },
+  {
+    "key": "panel.pinned",
+    "en": "Pinned",
+    "zh": "已置顶"
+  },
+  {
+    "key": "plans.bulkDelete",
+    "en": "Bulk delete",
+    "zh": "批量删除"
+  },
+  {
+    "key": "plans.clearSelection",
+    "en": "Clear selection",
+    "zh": "清空选择"
+  },
+  {
+    "key": "plans.deleteMessage",
+    "en": "Selected plans and all their completion records will be deleted. One automatic backup is retained before deletion.",
+    "zh": "将删除所选计划及其全部完成记录。删除前保留一份自动备份。"
+  },
+  {
+    "key": "plans.deleteSelected",
+    "en": "Delete selected…",
+    "zh": "删除所选…"
+  },
+  {
+    "key": "plans.deleteTitle",
+    "en": "Delete {0} plans?",
+    "zh": "删除 {0} 个计划？"
+  },
+  {
+    "key": "plans.doneSelecting",
+    "en": "Done selecting",
+    "zh": "完成选择"
+  },
+  {
+    "key": "plans.emptyMessage",
+    "en": "Start with a general task, a routine, or a due task.",
+    "zh": "普通待办、固定计划和到期事项，都可以从这里开始。"
+  },
+  {
+    "key": "plans.emptyTitle",
+    "en": "Start with a small plan",
+    "zh": "从一个小计划开始"
+  },
+  {
+    "key": "plans.search",
+    "en": "Search all plans",
+    "zh": "搜索所有计划"
+  },
+  {
+    "key": "plans.selectAccessibility",
+    "en": "Select {0}",
+    "zh": "选择 {0}"
+  },
+  {
+    "key": "plans.selectResults",
+    "en": "Select results",
+    "zh": "全选当前结果"
+  },
+  {
+    "key": "plans.selectedSummary",
+    "en": "{0} selected",
+    "zh": "已选择 {0} 项"
+  },
+  {
+    "key": "report.lastMonth",
+    "en": "Last month",
+    "zh": "上月"
+  },
+  {
+    "key": "report.lastQuarter",
+    "en": "Last quarter",
+    "zh": "上季度"
+  },
+  {
+    "key": "report.thisHalfYear",
+    "en": "This half-year to date",
+    "zh": "本半年（半年初至今）"
+  },
+  {
+    "key": "report.thisMonth",
+    "en": "This month to date",
+    "zh": "本月（月初至今）"
+  },
+  {
+    "key": "report.thisQuarter",
+    "en": "This quarter to date",
+    "zh": "本季度（季初至今）"
+  },
+  {
+    "key": "report.thisYear",
+    "en": "This year to date",
+    "zh": "今年（年初至今）"
+  },
+  {
+    "key": "rhythm.daily",
+    "en": "Daily",
+    "zh": "每天"
+  },
+  {
+    "key": "rhythm.monthly",
+    "en": "Monthly",
+    "zh": "每月"
+  },
+  {
+    "key": "rhythm.once",
+    "en": "No repeat",
+    "zh": "不重复"
+  },
+  {
+    "key": "rhythm.weekly",
+    "en": "Weekly",
+    "zh": "每周"
+  },
+  {
+    "key": "rhythm.yearly",
+    "en": "Yearly",
+    "zh": "每年"
+  },
+  {
+    "key": "sample.communityEvent",
+    "en": "Attend a community event",
+    "zh": "参加社交组织"
+  },
+  {
+    "key": "sample.learnWords",
+    "en": "Learn 15 words",
+    "zh": "学习 15 个单词"
+  },
+  {
+    "key": "sample.organizeBookshelf",
+    "en": "Organize the bookshelf",
+    "zh": "整理书架"
+  },
+  {
+    "key": "sample.payRent",
+    "en": "Pay rent",
+    "zh": "交房租"
+  },
+  {
+    "key": "sample.submitDocuments",
+    "en": "Submit documents",
+    "zh": "提交资料"
+  },
+  {
+    "key": "schedule.dueEvery",
+    "en": "Due every {0} {1}",
+    "zh": "每 {0} {1}到期"
+  },
+  {
+    "key": "schedule.monthlyDays",
+    "en": "Monthly · {0}",
+    "zh": "每月 {0} 日"
+  },
+  {
+    "key": "schedule.once",
+    "en": "One due date · No repeat",
+    "zh": "到期一次 · 不重复"
+  },
+  {
+    "key": "schedule.weeklyDays",
+    "en": "Weekly · {0}",
+    "zh": "每周{0}"
+  },
+  {
+    "key": "statistics.countingHint",
+    "en": "Statistics use actual completion times. Only the last skip in each due-task cycle is retained. Untouched dates do not create records.",
+    "zh": "按实际完成时间统计；到期任务同一周期多次放弃仅保留最后一次。未操作的日期不生成记录。"
+  },
+  {
+    "key": "statistics.empty",
+    "en": "No records yet. Complete a task to see it here.",
+    "zh": "还没有记录，完成第一次计划后就能在这里查看。"
+  },
+  {
+    "key": "statistics.lastSevenDays",
+    "en": "Last 7 days · Completions",
+    "zh": "近 7 天 · 完成次数"
+  },
+  {
+    "key": "statistics.lastThirtyDays",
+    "en": "Completed in 30 days",
+    "zh": "近 30 天完成"
+  },
+  {
+    "key": "statistics.records",
+    "en": "Records by scheduled date",
+    "zh": "按计划日期查看记录"
+  },
+  {
+    "key": "statistics.skippedOn",
+    "en": "Skipped on {0}",
+    "zh": "放弃于 {0}"
+  },
+  {
+    "key": "statistics.skips",
+    "en": "Skip records",
+    "zh": "放弃记录"
+  },
+  {
+    "key": "statistics.titleSuffix",
+    "en": " · Task statistics",
+    "zh": " · 单独统计"
+  },
+  {
+    "key": "tabs.history",
+    "en": "History",
+    "zh": "完成记录"
+  },
+  {
+    "key": "tabs.plans",
+    "en": "All plans",
+    "zh": "全部计划"
+  },
+  {
+    "key": "tabs.today",
+    "en": "Today",
+    "zh": "今日计划"
+  },
+  {
+    "key": "task.accessibilityComplete",
+    "en": "Complete {0}",
+    "zh": "完成 {0}"
+  },
+  {
+    "key": "task.accessibilityCompleted",
+    "en": "Completed {0}",
+    "zh": "已完成 {0}"
+  },
+  {
+    "key": "task.addCount",
+    "en": "Add 1 {0}",
+    "zh": "增加 1 {0}"
+  },
+  {
+    "key": "task.chooseType",
+    "en": "Choose task type",
+    "zh": "选择任务类型"
+  },
+  {
+    "key": "task.completedHint",
+    "en": "Completed; right-click to reactivate",
+    "zh": "已完成；右键选择再次激活"
+  },
+  {
+    "key": "task.completedPrefix",
+    "en": "Completed · ",
+    "zh": "已完成 · "
+  },
+  {
+    "key": "task.dueInMany",
+    "en": "Due in {0} days · ",
+    "zh": "还有 {0} 天 · "
+  },
+  {
+    "key": "task.dueInOne",
+    "en": "Due in 1 day · ",
+    "zh": "还有 1 天 · "
+  },
+  {
+    "key": "task.duePrefix",
+    "en": "Due ",
+    "zh": "到期 "
+  },
+  {
+    "key": "task.dueToday",
+    "en": "Due today",
+    "zh": "今天到期"
+  },
+  {
+    "key": "task.firstDuePrefix",
+    "en": "First due ",
+    "zh": "首次到期 "
+  },
+  {
+    "key": "task.overdueMany",
+    "en": "{0} days overdue · ",
+    "zh": "已逾期 {0} 天 · "
+  },
+  {
+    "key": "task.overdueOne",
+    "en": "1 day overdue · ",
+    "zh": "已逾期 1 天 · "
+  },
+  {
+    "key": "task.skippedToday",
+    "en": "Skipped today",
+    "zh": "今天已放弃"
+  },
+  {
+    "key": "task.todoDated",
+    "en": "General task · Has due date",
+    "zh": "普通任务 · 有截止日期"
+  },
+  {
+    "key": "task.todoUndated",
+    "en": "General task · No due date",
+    "zh": "普通任务 · 无截止日期"
+  },
+  {
+    "key": "taskFilter.all",
+    "en": "All",
+    "zh": "全部"
+  },
+  {
+    "key": "taskKind.deadline",
+    "en": "Due task",
+    "zh": "到期任务"
+  },
+  {
+    "key": "taskKind.fixed",
+    "en": "Routine task",
+    "zh": "固定任务"
+  },
+  {
+    "key": "taskKind.todo",
+    "en": "General task",
+    "zh": "普通任务"
+  },
+  {
+    "key": "today.emptyMessage",
+    "en": "Add a task and finish it at your own pace.",
+    "zh": "添加一个待办，按自己的节奏完成。"
+  },
+  {
+    "key": "today.emptyTitle",
+    "en": "A little room for today",
+    "zh": "今天留一点空间"
+  },
+  {
+    "key": "today.handled",
+    "en": "Today's tasks are handled",
+    "zh": "今天的安排已处理"
+  },
+  {
+    "key": "today.heading",
+    "en": "One task at a time.",
+    "zh": "今天，慢慢完成。"
+  },
+  {
+    "key": "today.search",
+    "en": "Search tasks",
+    "zh": "搜索计划"
+  },
+  {
+    "key": "today.skippedSummary",
+    "en": "  ·  {0} skipped",
+    "zh": "  ·  {0} 放弃"
+  },
+  {
+    "key": "today.summary",
+    "en": "{0} pending  ·  {1} done",
+    "zh": "{0} 待办  ·  {1} 完成"
+  },
+  {
+    "key": "unit.cups",
+    "en": "cups",
+    "zh": "杯"
+  },
+  {
+    "key": "unit.day",
+    "en": "day",
+    "zh": "天"
+  },
+  {
+    "key": "unit.days",
+    "en": "days",
+    "zh": "天"
+  },
+  {
+    "key": "unit.month",
+    "en": "month",
+    "zh": "个月"
+  },
+  {
+    "key": "unit.months",
+    "en": "months",
+    "zh": "个月"
+  },
+  {
+    "key": "unit.time",
+    "en": "time",
+    "zh": "次"
+  },
+  {
+    "key": "unit.times",
+    "en": "times",
+    "zh": "次"
+  },
+  {
+    "key": "unit.week",
+    "en": "week",
+    "zh": "周"
+  },
+  {
+    "key": "unit.weeks",
+    "en": "weeks",
+    "zh": "周"
+  },
+  {
+    "key": "unit.year",
+    "en": "year",
+    "zh": "年"
+  },
+  {
+    "key": "unit.years",
+    "en": "years",
+    "zh": "年"
+  },
+  {
+    "key": "validation.deadlineRhythm",
+    "en": "Choose no repeat, monthly, or yearly.",
+    "zh": "请选择不重复、每月或每年。"
+  },
+  {
+    "key": "validation.intervalRange",
+    "en": "The repeat interval must be between 1 and 365.",
+    "zh": "重复间隔应为 1–365。"
+  },
+  {
+    "key": "validation.monthDays",
+    "en": "Select at least one valid day.",
+    "zh": "请至少选择一个有效日期。"
+  },
+  {
+    "key": "validation.routineRhythm",
+    "en": "Choose daily, weekly, or monthly for a routine.",
+    "zh": "固定计划请选择每天、每周或每月。"
+  },
+  {
+    "key": "validation.targetRange",
+    "en": "The target must be between 1 and 999.",
+    "zh": "每日目标应为 1–999。"
+  },
+  {
+    "key": "validation.titleLength",
+    "en": "Task names can contain up to 120 characters.",
+    "zh": "任务名称最多 120 个字符。"
+  },
+  {
+    "key": "validation.titleRequired",
+    "en": "Enter a task name.",
+    "zh": "请填写任务名称。"
+  },
+  {
+    "key": "validation.todoRepeat",
+    "en": "General tasks cannot repeat.",
+    "zh": "普通任务不能设置重复周期。"
+  },
+  {
+    "key": "validation.weekdays",
+    "en": "Select at least one weekday.",
+    "zh": "请至少选择一周中的一天。"
+  },
+  {
+    "key": "weekday.friday",
+    "en": "Fri",
+    "zh": "五"
+  },
+  {
+    "key": "weekday.monday",
+    "en": "Mon",
+    "zh": "一"
+  },
+  {
+    "key": "weekday.saturday",
+    "en": "Sat",
+    "zh": "六"
+  },
+  {
+    "key": "weekday.sunday",
+    "en": "Sun",
+    "zh": "日"
+  },
+  {
+    "key": "weekday.thursday",
+    "en": "Thu",
+    "zh": "四"
+  },
+  {
+    "key": "weekday.tuesday",
+    "en": "Tue",
+    "zh": "二"
+  },
+  {
+    "key": "weekday.wednesday",
+    "en": "Wed",
+    "zh": "三"
+  },
+  {
+    "key": "weekly.abDescription",
+    "en": "AB Week (alternate Saturdays)",
+    "zh": "AB 周（周六隔周上班）"
+  },
+  {
+    "key": "weekly.abHint",
+    "en": "Choose this week's days off; next week alternates. Mon–Fri follows the workday result, Saturdays alternate, and Sundays are off. Manual confirmation takes priority.",
+    "zh": "按钮表示本周休息方式，下周自动轮替；周一至周五跟随工作日结果，周六按 AB 周轮替，周日休息，手动确认优先。"
+  },
+  {
+    "key": "weekly.abSundayOff",
+    "en": "AB Week: Sun off",
+    "zh": "大小周休日"
+  },
+  {
+    "key": "weekly.abWeekendOff",
+    "en": "AB Week: Sat + Sun off",
+    "zh": "大小周休六日"
+  },
+  {
+    "key": "weekly.custom",
+    "en": "Workdays (custom)",
+    "zh": "工作日（自定义）"
+  },
+  {
+    "key": "weekly.customHint",
+    "en": "Appears only on confirmed workdays. Switching back to selected weekdays restores your previous selection.",
+    "zh": "仅在已确认的工作日进入今日计划。切回指定星期时保留之前选择的日期。"
+  },
+  {
+    "key": "weekly.daysHint",
+    "en": "Show in today's list on these days",
+    "zh": "在这些日子进入今日计划"
+  },
+  {
+    "key": "weekly.fallbackHint",
+    "en": "Custom source is off. Using Mon–Fri and AB Week rules.",
+    "zh": "自定义渠道已关闭，暂按周一至周五及 AB 周规则计算。"
+  },
+  {
+    "key": "weekly.rule",
+    "en": "Weekly rule (choose one)",
+    "zh": "每周规则（四选一）"
+  },
+  {
+    "key": "weekly.selectedDays",
+    "en": "Selected weekdays",
+    "zh": "指定星期"
+  },
+  {
+    "key": "weekly.sourceDisabledHint",
+    "en": "When disabled, custom workdays use Mon–Fri. Existing AB Week tasks continue alternating.",
+    "zh": "关闭后，自定义工作日按周一至周五计算；已有 AB 周任务继续隔周轮替。"
+  },
+  {
+    "key": "weekly.weekdays",
+    "en": "Mon–Fri",
+    "zh": "周一至周五"
+  },
+  {
+    "key": "weekly.weekend",
+    "en": "Weekend",
+    "zh": "周末"
+  },
+  {
+    "key": "workday.attempt",
+    "en": "Attempt {0} of 3",
+    "zh": "第 {0} / 3 次尝试"
+  },
+  {
+    "key": "workday.body",
+    "en": "Body",
+    "zh": "请求正文"
+  },
+  {
+    "key": "workday.checking",
+    "en": "Checking today's workday status",
+    "zh": "正在获取今日工作日状态"
+  },
+  {
+    "key": "workday.confirmRestDay",
+    "en": "Today is a rest day",
+    "zh": "今天是休息日"
+  },
+  {
+    "key": "workday.confirmTitle",
+    "en": "Is today a workday?",
+    "zh": "请确认今日是否为工作日"
+  },
+  {
+    "key": "workday.confirmWorkday",
+    "en": "Today is a workday",
+    "zh": "今天是工作日"
+  },
+  {
+    "key": "workday.confirmationHint",
+    "en": "The source failed after retries. Confirm to show today's list. Your answer is saved until this plan day ends.",
+    "zh": "渠道多次尝试仍失败。确认后生成今日清单，结果会保存到本次计划日结束。"
+  },
+  {
+    "key": "workday.confirmedManually",
+    "en": "Confirmed manually",
+    "zh": "用户手动确认"
+  },
+  {
+    "key": "workday.currentDecision",
+    "en": "Plan day {0}: {1} ({2})",
+    "zh": "当前计划日 {0}：{1}（{2}）"
+  },
+  {
+    "key": "workday.enableSource",
+    "en": "Enable custom workday source",
+    "zh": "启用自定义工作日渠道"
+  },
+  {
+    "key": "workday.headers",
+    "en": "Headers (JSON object)",
+    "zh": "Headers（JSON 对象）"
+  },
+  {
+    "key": "workday.localStorageHint",
+    "en": "Stored only on this Mac, excluded from plan exports. No sync runs when there are no plans.",
+    "zh": "仅保存在本机，不随计划配置导出。无计划时不执行同步。"
+  },
+  {
+    "key": "workday.manual",
+    "en": "Manual confirmation",
+    "zh": "手动确认"
+  },
+  {
+    "key": "workday.method",
+    "en": "Method",
+    "zh": "请求方法"
+  },
+  {
+    "key": "workday.placeholdersHint",
+    "en": "URL, headers, and body support {date} and {timezone}.",
+    "zh": "地址、Headers 和 Body 支持 {date}、{timezone}。"
+  },
+  {
+    "key": "workday.responseFormat",
+    "en": "Response format",
+    "zh": "统一返回格式"
+  },
+  {
+    "key": "workday.responseHint",
+    "en": "Return isWorkday: true for a workday, false for a rest day. The date field is optional; if provided, it must match the request.",
+    "zh": "只需返回 isWorkday：true 为工作日，false 为休息日。date 可省略，提供时须与请求日期一致。"
+  },
+  {
+    "key": "workday.restDay",
+    "en": "Rest day",
+    "zh": "休息日"
+  },
+  {
+    "key": "workday.retryHint",
+    "en": "Up to 8 seconds per attempt, 3 attempts in total. If all fail, both windows wait for your workday confirmation.",
+    "zh": "每次最多 8 秒，共尝试 3 次；失败后两个窗口均需手动确认当日工作状态。"
+  },
+  {
+    "key": "workday.rollover",
+    "en": "Day rollover time",
+    "zh": "每日切换时间"
+  },
+  {
+    "key": "workday.rolloverHint",
+    "en": "Before this time, the previous plan day continues. Routines, daily skips, and workday sync share this date.",
+    "zh": "切换前仍属于前一天；固定任务、今天放弃及工作日同步使用同一日期。"
+  },
+  {
+    "key": "workday.scriptPath",
+    "en": "Absolute script path",
+    "zh": "脚本绝对路径"
+  },
+  {
+    "key": "workday.shellHint",
+    "en": "Runs the file using /bin/zsh with date and timezone arguments. IPLAN_DATE and IPLAN_TIME_ZONE are also available. Return only JSON on stdout.",
+    "zh": "由 /bin/zsh 执行文件，参数为日期、时区；也可读取 IPLAN_DATE、IPLAN_TIME_ZONE。标准输出仅返回 JSON。"
+  },
+  {
+    "key": "workday.shellSource",
+    "en": "Local shell script",
+    "zh": "本地 shell 脚本"
+  },
+  {
+    "key": "workday.source",
+    "en": "Source",
+    "zh": "获取方式"
+  },
+  {
+    "key": "workday.sourceNeedsConfirmation",
+    "en": "Workday source: On (confirmation required)",
+    "zh": "工作日获取：开启（待手动确认）"
+  },
+  {
+    "key": "workday.sourceNoPlans",
+    "en": "Workday source: On (no plans)",
+    "zh": "工作日获取：开启（暂无计划）"
+  },
+  {
+    "key": "workday.sourceOff",
+    "en": "Workday source: Off",
+    "zh": "工作日获取：关闭"
+  },
+  {
+    "key": "workday.sourceReady",
+    "en": "Workday source: On (confirmed)",
+    "zh": "工作日获取：开启（已确认）"
+  },
+  {
+    "key": "workday.sourceResult",
+    "en": "Source result",
+    "zh": "渠道结果"
+  },
+  {
+    "key": "workday.sourceSyncing",
+    "en": "Workday source: On (syncing)",
+    "zh": "工作日获取：开启（同步中）"
+  },
+  {
+    "key": "workday.testing",
+    "en": "Testing…",
+    "zh": "测试中…"
+  },
+  {
+    "key": "workday.title",
+    "en": "Day rollover and workdays",
+    "zh": "每日切换与工作日"
+  },
+  {
+    "key": "workday.workday",
+    "en": "Workday",
+    "zh": "工作日"
+  }
+]

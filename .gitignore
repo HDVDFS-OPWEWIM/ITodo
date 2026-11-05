@@ -6,6 +6,7 @@
 .cache/
 .build.*/
 .test.*/
+.localization.*/
 IPlan.app/
 
 # Generated verification screenshots, reports, and isolated demo databases.

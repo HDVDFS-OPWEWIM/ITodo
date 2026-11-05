@@ -6,8 +6,8 @@ private enum WorkdayTestResult {
     case failure(Error)
     var text: String {
         switch self {
-        case .success(let date, let isWorkday): return L("{0}：{1}", date, isWorkday ? L("工作日") : L("休息日"))
-        case .failure(let error): return L("测试失败：{0}", Localization.errorDescription(error))
+        case .success(let date, let isWorkday): return L(.formatDateValue, date, isWorkday ? L(.workdayWorkday) : L(.workdayRestDay))
+        case .failure(let error): return L(.errorWorkdayTest, Localization.errorDescription(error))
         }
     }
 }
@@ -28,69 +28,69 @@ struct WorkdaySettingsView: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack { Label(L("每日切换与工作日"), systemImage: "calendar.badge.clock").font(.title2.bold()); Spacer() }
+            HStack { Label(L(.workdayTitle), systemImage: "calendar.badge.clock").font(.title2.bold()); Spacer() }
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
-                        Text(L("每日切换时间"))
-                        Picker(L("每日切换时间"), selection: $hour) {
+                        Text(L(.workdayRollover))
+                        Picker(L(.workdayRollover), selection: $hour) {
                             ForEach(0...6, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
                         }.labelsHidden().frame(width: 130)
                     }
-                    Text(L("切换前仍属于前一天；固定任务、今天放弃及工作日同步使用同一日期。"))
+                    Text(L(.workdayRolloverHint))
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Divider()
-                    Toggle(L("启用自定义工作日渠道"), isOn: $settings.enabled)
-                    Text(L("仅保存在本机，不随计划配置导出。无计划时不执行同步。"))
+                    Toggle(L(.workdayEnableSource), isOn: $settings.enabled)
+                    Text(L(.workdayLocalStorageHint))
                         .font(.caption).foregroundStyle(.secondary)
                     if settings.enabled {
-                        Picker(L("获取方式"), selection: $settings.source) {
+                        Picker(L(.workdaySource), selection: $settings.source) {
                             Text("HTTP").tag(WorkdaySource.http)
-                            Text(L("本地 shell 脚本")).tag(WorkdaySource.shell)
+                            Text(L(.workdayShellSource)).tag(WorkdaySource.shell)
                         }.pickerStyle(.segmented).id(store.db.preferences.language)
                         if settings.source == .http {
                             HStack {
-                                Picker(L("请求方法"), selection: $settings.method) { Text("GET").tag("GET"); Text("POST").tag("POST") }.frame(width: 120)
+                                Picker(L(.workdayMethod), selection: $settings.method) { Text("GET").tag("GET"); Text("POST").tag("POST") }.frame(width: 120)
                                 TextField("https://example.com/workday?date={date}", text: $settings.url).textFieldStyle(.roundedBorder)
                             }
-                            Text(L("Headers（JSON 对象）")).font(.caption)
+                            Text(L(.workdayHeaders)).font(.caption)
                             codeEditor($settings.headers, height: 70)
                             if settings.method == "POST" {
-                                Text(L("请求正文")).font(.caption)
+                                Text(L(.workdayBody)).font(.caption)
                                 codeEditor($settings.body, height: 70)
                             }
-                            Text(L("地址、Headers 和 Body 支持 {date}、{timezone}。"))
+                            Text(L(.workdayPlaceholdersHint))
                                 .font(.caption).foregroundStyle(.secondary)
                         } else {
                             HStack {
-                                TextField(L("脚本绝对路径"), text: $settings.scriptPath).textFieldStyle(.roundedBorder)
-                                Button(L("选择文件…")) {
+                                TextField(L(.workdayScriptPath), text: $settings.scriptPath).textFieldStyle(.roundedBorder)
+                                Button(L(.actionChooseFile)) {
                                     let panel = NSOpenPanel(); panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
-                                    panel.title = L("选择工作日脚本"); panel.prompt = L("选择")
+                                    panel.title = L(.panelChooseWorkdayScript); panel.prompt = L(.actionChoose)
                                     if panel.runModal() == .OK { settings.scriptPath = panel.url?.path ?? "" }
                                 }
                             }
-                            Text(L("由 /bin/zsh 执行文件，参数为日期、时区；也可读取 IPLAN_DATE、IPLAN_TIME_ZONE。标准输出仅返回 JSON。"))
+                            Text(L(.workdayShellHint))
                                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(L("统一返回格式")).font(.headline)
+                        Text(L(.workdayResponseFormat)).font(.headline)
                         Text("{\"isWorkday\":true}  /  {\"isWorkday\":false}")
                             .font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
-                        Text(L("只需返回 isWorkday：true 为工作日，false 为休息日。date 可省略，提供时须与请求日期一致。"))
+                        Text(L(.workdayResponseHint))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        Text(L("每次最多 8 秒，共尝试 3 次；失败后两个窗口均需手动确认当日工作状态。"))
+                        Text(L(.workdayRetryHint))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         HStack {
-                            Button(testing ? L("测试中…") : L("测试当前配置")) { test() }.disabled(testing)
+                            Button(testing ? L(.workdayTesting) : L(.actionTestConfiguration)) { test() }.disabled(testing)
                             if testing { ProgressView().controlSize(.small) }
                         }
                         if let testResult { Text(testResult.text).font(.caption).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
                     } else {
-                        Text(L("关闭后，自定义工作日按周一至周五计算；已有 AB 周任务继续隔周轮替。"))
+                        Text(L(.weeklySourceDisabledHint))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     if let decision = store.workdayDecision {
-                        Text(L("当前计划日 {0}：{1}（{2}）", decision.date, decision.isWorkday ? L("工作日") : L("休息日"), decision.manual ? L("手动确认") : L("渠道结果"))).font(.caption).foregroundStyle(.secondary)
+                        Text(L(.workdayCurrentDecision, decision.date, decision.isWorkday ? L(.workdayWorkday) : L(.workdayRestDay), decision.manual ? L(.workdayManual) : L(.workdaySourceResult))).font(.caption).foregroundStyle(.secondary)
                     }
                     if let validation { Text(validation.errorDescription ?? "").font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
                 }.padding(.trailing, 8)
@@ -98,8 +98,8 @@ struct WorkdaySettingsView: View {
             Divider()
             HStack {
                 Spacer()
-                Button(L("取消")) { testTask?.cancel(); close() }.keyboardShortcut(.cancelAction)
-                Button(L("保存设置")) {
+                Button(L(.actionCancel)) { testTask?.cancel(); close() }.keyboardShortcut(.cancelAction)
+                Button(L(.actionSaveSettings)) {
                     validation = settings.validationKey.map { .invalid($0) }
                     guard validation == nil else { return }
                     if store.saveWorkdaySettings(hour: hour, settings: settings) { testTask?.cancel(); close() }
@@ -139,23 +139,23 @@ struct WorkdayGateView: View {
             Color(nsColor: .windowBackgroundColor).opacity(0.97)
             VStack(spacing: 16) {
                 Image(systemName: "calendar.badge.clock").font(.system(size: 30)).foregroundStyle(Color.accentColor)
-                Text(store.workdayState == .needsConfirmation ? L("请确认今日是否为工作日") : L("正在获取今日工作日状态"))
+                Text(store.workdayState == .needsConfirmation ? L(.workdayConfirmTitle) : L(.workdayChecking))
                     .font(.headline).multilineTextAlignment(.center)
                 Text(displayDate(store.planDate)).font(.callout).foregroundStyle(.secondary)
                 if store.workdayState == .needsConfirmation {
-                    Text(L("渠道多次尝试仍失败。确认后生成今日清单，结果会保存到本次计划日结束。"))
+                    Text(L(.workdayConfirmationHint))
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     if let error = store.workdayFailure { Text(error).font(.caption2).foregroundStyle(.secondary).lineLimit(3) }
                     HStack(spacing: 14) {
-                        Button(L("今天是休息日")) { store.confirmWorkday(false) }.buttonStyle(.bordered)
-                        Button(L("今天是工作日")) { store.confirmWorkday(true) }.buttonStyle(.borderedProminent)
+                        Button(L(.workdayConfirmRestDay)) { store.confirmWorkday(false) }.buttonStyle(.bordered)
+                        Button(L(.workdayConfirmWorkday)) { store.confirmWorkday(true) }.buttonStyle(.borderedProminent)
                     }
-                    Button(L("重新获取")) { store.reconcileWorkday(force: true) }.font(.caption)
+                    Button(L(.actionRetry)) { store.reconcileWorkday(force: true) }.font(.caption)
                 } else {
                     ProgressView().controlSize(.small)
-                    if case .syncing(let attempt) = store.workdayState { Text(L("第 {0} / 3 次尝试", attempt)).font(.caption).foregroundStyle(.secondary) }
+                    if case .syncing(let attempt) = store.workdayState { Text(L(.workdayAttempt, attempt)).font(.caption).foregroundStyle(.secondary) }
                 }
-                Button(L("打开设置")) { store.openSettings?() }.font(.caption)
+                Button(L(.actionOpenSettings)) { store.openSettings?() }.font(.caption)
             }.padding(24).frame(maxWidth: 400)
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .contain)

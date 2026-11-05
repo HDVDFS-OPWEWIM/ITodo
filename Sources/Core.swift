@@ -1,11 +1,20 @@
 import Foundation
 
 enum PlanKind: String, Codable, CaseIterable { case fixed, deadline, todo
-    var title: String { switch self { case .fixed: return L("固定任务"); case .deadline: return L("到期任务"); case .todo: return L("普通任务") } }
+    var title: String { switch self { case .fixed: return L(.taskKindFixed); case .deadline: return L(.taskKindDeadline); case .todo: return L(.taskKindTodo) } }
 }
 enum Rhythm: String, Codable, CaseIterable { case daily, weekly, monthly, yearly, once
     var title: String {
-        switch self { case .daily: return L("每天"); case .weekly: return L("每周"); case .monthly: return L("每月"); case .yearly: return L("每年"); case .once: return L("不重复") }
+        switch self { case .daily: return L(.rhythmDaily); case .weekly: return L(.rhythmWeekly); case .monthly: return L(.rhythmMonthly); case .yearly: return L(.rhythmYearly); case .once: return L(.rhythmOnce) }
+    }
+    func intervalUnit(_ count: Int) -> String {
+        switch self {
+        case .daily: return L(count == 1 ? .unitDay : .unitDays)
+        case .weekly: return L(count == 1 ? .unitWeek : .unitWeeks)
+        case .monthly: return L(count == 1 ? .unitMonth : .unitMonths)
+        case .yearly: return L(count == 1 ? .unitYear : .unitYears)
+        case .once: return L(count == 1 ? .unitTime : .unitTimes)
+        }
     }
 }
 struct Plan: Identifiable, Codable, Equatable {
@@ -26,33 +35,31 @@ struct Plan: Identifiable, Codable, Equatable {
     var weekAnchor: String? = nil
     var due: Date? = nil // Optional deadline for a one-time TODO; absent in older files.
     var ruleText: String {
-        if kind == .todo { return due == nil ? L("普通任务 · 无截止日期") : L("普通任务 · 有截止日期") }
+        if kind == .todo { return due == nil ? L(.taskTodoUndated) : L(.taskTodoDated) }
         if kind == .fixed {
             switch rhythm {
             case .weekly:
-                if let weeklyMode { return weeklyMode.isAB ? L("AB 周（周六隔周上班）") : weeklyMode.title }
-                let names = [1: L("日"), 2: L("一"), 3: L("二"), 4: L("三"), 5: L("四"), 6: L("五"), 7: L("六")]
-                return L("每周") + (Localization.isEnglish ? " · " : "") + weekdays.sorted().map { names[$0] ?? "" }.joined(separator: Localization.isEnglish ? ", " : "、")
-            case .monthly: return L("每月 ") + monthDays.sorted().map(String.init).joined(separator: Localization.isEnglish ? ", " : "、") + L(" 日")
-            default: return L("每天")
+                if let weeklyMode { return weeklyMode.isAB ? L(.weeklyAbDescription) : weeklyMode.title }
+                let names = [1: L(.weekdaySunday), 2: L(.weekdayMonday), 3: L(.weekdayTuesday), 4: L(.weekdayWednesday), 5: L(.weekdayThursday), 6: L(.weekdayFriday), 7: L(.weekdaySaturday)]
+                return L(.scheduleWeeklyDays, weekdays.sorted().map { names[$0] ?? "" }.joined(separator: L(.formatListSeparator)))
+            case .monthly: return L(.scheduleMonthlyDays, monthDays.sorted().map(String.init).joined(separator: L(.formatListSeparator)))
+            default: return L(.rhythmDaily)
             }
         }
-        if rhythm == .once { return L("到期一次 · 不重复") }
-        let dimension: String
-        switch rhythm { case .daily: dimension = L("天"); case .weekly: dimension = L("周"); case .monthly: dimension = L("个月"); case .yearly: dimension = L("年"); case .once: dimension = L("次") }
-        return L("每 {0} {1}到期", interval, Localization.isEnglish && interval == 1 ? String(dimension.dropLast()) : dimension)
+        if rhythm == .once { return L(.scheduleOnce) }
+        return L(.scheduleDueEvery, interval, rhythm.intervalUnit(interval))
     }
     var validationError: String? { validationKey.map { L($0) } }
-    var validationKey: String? {
-        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "请填写任务名称。" }
-        if title.count > 120 { return "任务名称最多 120 个字符。" }
-        if !(1...999).contains(target) { return "每日目标应为 1–999。" }
-        if !(1...365).contains(interval) { return "重复间隔应为 1–365。" }
-        if kind == .todo && rhythm != .once { return "普通任务不能设置重复周期。" }
+    var validationKey: L10nKey? {
+        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .validationTitleRequired }
+        if title.count > 120 { return .validationTitleLength }
+        if !(1...999).contains(target) { return .validationTargetRange }
+        if !(1...365).contains(interval) { return .validationIntervalRange }
+        if kind == .todo && rhythm != .once { return .validationTodoRepeat }
         if kind == .fixed {
-            if ![Rhythm.daily, .weekly, .monthly].contains(rhythm) { return "固定计划请选择每天、每周或每月。" }
-            if rhythm == .weekly && weeklyMode == nil && (weekdays.isEmpty || weekdays.contains(where: { !(1...7).contains($0) })) { return "请至少选择一周中的一天。" }
-            if rhythm == .monthly && (monthDays.isEmpty || monthDays.contains(where: { !(1...31).contains($0) })) { return "请至少选择一个有效日期。" }
+            if ![Rhythm.daily, .weekly, .monthly].contains(rhythm) { return .validationRoutineRhythm }
+            if rhythm == .weekly && weeklyMode == nil && (weekdays.isEmpty || weekdays.contains(where: { !(1...7).contains($0) })) { return .validationWeekdays }
+            if rhythm == .monthly && (monthDays.isEmpty || monthDays.contains(where: { !(1...31).contains($0) })) { return .validationMonthDays }
         }
         return nil
     }
@@ -68,7 +75,7 @@ struct Entry: Codable, Equatable {
 }
 enum AppTheme: String, Codable, CaseIterable {
     case system, light, dark
-    var title: String { switch self { case .system: return L("跟随系统"); case .light: return L("浅色"); case .dark: return L("深色") } }
+    var title: String { switch self { case .system: return L(.appearanceSystem); case .light: return L(.appearanceLight); case .dark: return L(.appearanceDark) } }
 }
 struct Preferences: Codable, Equatable {
     var pinned = false
@@ -99,16 +106,16 @@ struct Database: Codable, Equatable {
         for i in plans.indices { plans[i].archived = false }
     }
     func validate() throws {
-        guard version == 1 else { throw DataIssue.invalid("不支持此数据版本。") }
-        guard (0...6).contains(preferences.dayStartHour) else { throw DataIssue.invalid("每日切换时间应为 00:00 至 06:00。") }
+        guard version == 1 else { throw DataIssue.invalid(.errorDatabaseVersion) }
+        guard (0...6).contains(preferences.dayStartHour) else { throw DataIssue.invalid(.errorRolloverHour) }
         guard Set(plans.map(\.id)).count == plans.count,
               plans.allSatisfy({ $0.validationKey == nil }),
-              entries.values.allSatisfy({ $0.progress >= 0 }) else { throw DataIssue.invalid("数据格式无效。") }
+              entries.values.allSatisfy({ $0.progress >= 0 }) else { throw DataIssue.invalid(.errorDatabaseInvalid) }
     }
 }
 enum DataIssue: LocalizedError {
-    case invalid(String)
-    case operation(String, Error)
+    case invalid(L10nKey)
+    case operation(L10nKey, Error)
     var errorDescription: String? {
         switch self {
         case .invalid(let key): return L(key)

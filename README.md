@@ -142,6 +142,7 @@ Configuration exports exclude workday URLs, headers, script paths, caches, rollo
 
 ```text
 Sources/          App, views, scheduling rules, state, persistence, and exports
+Localization/     Editable key/en/zh translation table and generated JSON packs
 Assets/           App icon and source icon images
 asset/            Curated English README screenshots
 Tests/            Scheduling, state/recovery, and workday integration checks
@@ -149,6 +150,7 @@ Tools/            Sample-data and icon generators
 docs/             Detailed behavior and development guide
 Info.plist        App metadata and minimum macOS version
 build.command     Build a standalone IPlan.app
+generate-localizations.command Generate language packs and typed Swift keys
 test.command      Run the existing test suites
 verify-ui.command Render isolated UI previews and run native desktop checks
 make-icon.command Regenerate app artwork
@@ -156,6 +158,8 @@ launch.command    Launch the locally built app
 ```
 
 Build products, compiler caches, local data, and generated `Verification/` output are excluded by `.gitignore`. See the [development guide](docs/DEVELOPMENT.md) for the source map, verification commands, and screenshot workflow.
+
+Translations are maintained in one `key / en / zh` JSON table. See the [translation guide](docs/LOCALIZATION.md) to edit wording, generate language packs, or import rows exported from a future online table.
 
 ## Screenshots
 

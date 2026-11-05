@@ -28,10 +28,10 @@ import SwiftUI
     var workdayEligible: Bool { !readOnly && db.preferences.workday.enabled && db.plans.contains { !$0.archived } }
     var workdayBlocked: Bool { workdayEligible && workdayDecision == nil }
     var workdayMenuTitle: String {
-        if !db.preferences.workday.enabled { return L("工作日获取：关闭") }
-        if !workdayEligible { return L("工作日获取：开启（暂无计划）") }
-        if workdayDecision != nil { return L("工作日获取：开启（已确认）") }
-        return workdayState == .needsConfirmation ? L("工作日获取：开启（待手动确认）") : L("工作日获取：开启（同步中）")
+        if !db.preferences.workday.enabled { return L(.workdaySourceOff) }
+        if !workdayEligible { return L(.workdaySourceNoPlans) }
+        if workdayDecision != nil { return L(.workdaySourceReady) }
+        return workdayState == .needsConfirmation ? L(.workdaySourceNeedsConfirmation) : L(.workdaySourceSyncing)
     }
     var onChange: (() -> Void)?
     var items: [Occurrence] { workdayBlocked ? [] : planner.occurrences(db, on: now) }
@@ -41,13 +41,13 @@ import SwiftUI
         disk = DiskStore(url: url)
         do { db = try disk.load(); Localization.language = db.preferences.language } catch {
             readOnly = true
-            issue = .operation("无法读取本地数据，已保护原文件，暂停写入。可通过“配置 → 使用外部配置”恢复。\n{0}", error)
+            issue = .operation(.errorDatabaseRead, error)
         }
     }
     func refresh() { now = Date(); reconcileWorkday(); onChange?() }
     func commit(_ next: Database) {
-        guard !readOnly else { issue = .invalid("当前数据读取失败。请先使用有效的 JSON 配置恢复。"); return }
-        do { try disk.save(next); Localization.language = next.preferences.language; db = next; reconcileWorkday(); onChange?() } catch { issue = .operation("保存失败，本次修改未生效：{0}", error) }
+        guard !readOnly else { issue = .invalid(.errorDatabaseProtected); return }
+        do { try disk.save(next); Localization.language = next.preferences.language; db = next; reconcileWorkday(); onChange?() } catch { issue = .operation(.errorSave, error) }
     }
     func upsert(_ plan: Plan) {
         if let key = plan.validationKey { issue = .invalid(key); return }
@@ -109,11 +109,11 @@ import SwiftUI
     func configurationData() throws -> Data { try PlanConfiguration(plans: db.plans).encoded() }
     func exportConfiguration() {
         let panel = NSSavePanel(); panel.nameFieldStringValue = "IPlan-config-\(planner.key(now)).json"
-        panel.title = L("导出计划配置"); panel.prompt = L("导出")
+        panel.title = L(.panelExportConfiguration); panel.prompt = L(.actionExport)
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try configurationData().write(to: url, options: .atomic) }
-        catch { issue = .operation("导出失败：{0}", error) }
+        catch { issue = .operation(.errorExport, error) }
     }
     func applyConfiguration(_ configuration: PlanConfiguration) throws {
         try configuration.validate()
@@ -132,16 +132,16 @@ import SwiftUI
     }
     func importConfiguration() {
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.json]; panel.allowsMultipleSelection = false
-        panel.title = L("选择计划配置"); panel.prompt = L("打开")
+        panel.title = L(.panelChooseConfiguration); panel.prompt = L(.actionOpen)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let configuration = try PlanConfiguration.decode(Data(contentsOf: url))
-            let alert = NSAlert(); alert.messageText = L("使用外部配置替换全部计划？")
-            alert.informativeText = L("将使用文件中的 {0} 个计划替换当前计划。本机完成记录、语言和外观设置保留，不会从文件导入。", configuration.plans.count)
-            alert.addButton(withTitle: L("取消")); alert.addButton(withTitle: L("使用外部配置"))
+            let alert = NSAlert(); alert.messageText = L(.configurationReplaceTitle)
+            alert.informativeText = L(.configurationReplaceMessage, configuration.plans.count)
+            alert.addButton(withTitle: L(.actionCancel)); alert.addButton(withTitle: L(.actionUseConfiguration))
             guard alert.runModal() == .alertSecondButtonReturn else { return }
             try applyConfiguration(configuration)
-        } catch { issue = .operation("使用配置失败：{0}", error) }
+        } catch { issue = .operation(.errorConfigurationApply, error) }
     }
     @discardableResult func clearCompletionLogs() -> Bool {
         var next = db
@@ -161,9 +161,9 @@ import SwiftUI
     }
     func makeClearCompletionAlert() -> NSAlert {
         let alert = NSAlert(); alert.alertStyle = .warning
-        alert.messageText = L("清理全部完成日志？")
-        alert.informativeText = L("此操作会清空全部完成日志，之前完成任务的全部历史统计将消失。已完成的任务保持完成，现有计划、未完成进度及放弃记录保留。")
-        alert.addButton(withTitle: L("取消")); alert.addButton(withTitle: L("清理完成日志"))
+        alert.messageText = L(.cleanupTitle)
+        alert.informativeText = L(.cleanupMessage)
+        alert.addButton(withTitle: L(.actionCancel)); alert.addButton(withTitle: L(.actionClearLogs))
         return alert
     }
     func confirmClearCompletionLogs() {
@@ -174,16 +174,16 @@ import SwiftUI
         refresh()
         let report = CompletionReport(db: db, period: period, now: now)
         let panel = NSSavePanel()
-        panel.title = L("导出完成统计")
-        panel.prompt = L("导出")
+        panel.title = L(.menuExportCompletions)
+        panel.prompt = L(.actionExport)
         panel.nameFieldStringValue = "IPlan-completions-\(report.startDate)-\(report.endDate).json"
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try report.encoded().write(to: url, options: .atomic) }
-        catch { issue = .operation("导出失败：{0}", error) }
+        catch { issue = .operation(.errorExport, error) }
     }
     func saveWorkdaySettings(hour: Int, settings: WorkdaySettings) -> Bool {
-        guard (0...6).contains(hour) else { issue = .invalid("每日切换时间应为 00:00 至 06:00。"); return false }
+        guard (0...6).contains(hour) else { issue = .invalid(.errorRolloverHour); return false }
         if let key = settings.validationKey { issue = .invalid(key); return false }
         var next = db
         var revised = settings
@@ -196,7 +196,7 @@ import SwiftUI
         guard workdayEligible else { return }
         workdayTask?.cancel(); workdayTask = nil; workdayRunningKey = nil
         let date = Planner(dayStartHour: db.preferences.dayStartHour).planningKey(now)
-        saveDecision(WorkdayDecision(date: date, isWorkday: isWorkday, reason: L("用户手动确认"), manual: true, fetchedAt: Date()), key: workdayKey)
+        saveDecision(WorkdayDecision(date: date, isWorkday: isWorkday, reason: L(.workdayConfirmedManually), manual: true, fetchedAt: Date()), key: workdayKey)
     }
     private func saveDecision(_ decision: WorkdayDecision, key: String) {
         var next = db
@@ -217,7 +217,7 @@ import SwiftUI
             workdayAttemptedKey = nil
             var next = db; next.workdayCache?.removeValue(forKey: key)
             // Commit the invalidation once; a matching in-flight job remains deduplicated.
-            do { try disk.save(next); db = next } catch { issue = .operation("保存失败，本次修改未生效：{0}", error); return }
+            do { try disk.save(next); db = next } catch { issue = .operation(.errorSave, error); return }
         }
         if workdayDecision != nil { workdayState = .ready; return }
         guard workdayRunningKey != key, workdayAttemptedKey != key else { return }

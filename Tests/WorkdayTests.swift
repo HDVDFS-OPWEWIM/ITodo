@@ -8,7 +8,7 @@ actor Probe {
     func fetch() throws -> WorkdayPayload {
         count += 1
         if succeeds { return WorkdayPayload(isWorkday: true) }
-        throw DataIssue.invalid("工作日渠道暂不可用。")
+        throw DataIssue.invalid(.errorWorkdayUnavailable)
     }
 }
 final class FixtureHTTP: URLProtocol {
@@ -100,7 +100,7 @@ final class FixtureHTTP: URLProtocol {
         let session = URLSession(configuration: configuration); defer { session.invalidateAndCancel() }
         FixtureHTTP.handler = { request in
             let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems!
-            guard query.first(where: { $0.name == "date" })?.value == day && query.first(where: { $0.name == "tz" })?.value == zone else { throw DataIssue.invalid("bad request variables") }
+            guard query.first(where: { $0.name == "date" })?.value == day && query.first(where: { $0.name == "tz" })?.value == zone else { throw NSError(domain: "FixtureHTTP", code: 1) }
             return (200, payload)
         }
         check(try await WorkdayClient.http(settings, date: day, timeZone: zone, session: session).isWorkday, "HTTP GET expands requested date and encoded timezone")
@@ -113,7 +113,7 @@ final class FixtureHTTP: URLProtocol {
                 while stream.hasBytesAvailable { let n = stream.read(&buffer, maxLength: buffer.count); if n <= 0 { break }; body.append(contentsOf: buffer.prefix(n)) }
             }
             let object = try JSONSerialization.jsonObject(with: body) as? [String: String]
-            guard request.httpMethod == "POST", request.value(forHTTPHeaderField: "X-Fixture-Date") == day, object?["date"] == day, object?["zone"] == zone else { throw DataIssue.invalid("bad POST configuration") }
+            guard request.httpMethod == "POST", request.value(forHTTPHeaderField: "X-Fixture-Date") == day, object?["date"] == day, object?["zone"] == zone else { throw NSError(domain: "FixtureHTTP", code: 2) }
             return (200, payload)
         }
         check(try await WorkdayClient.http(post, date: day, timeZone: zone, session: session).isWorkday, "HTTP POST body and header placeholders reach URLSession")

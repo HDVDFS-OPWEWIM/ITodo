@@ -6,7 +6,7 @@ struct PlanConfiguration: Codable {
     var version = 2
     var plans: [Plan]
     func validate() throws {
-        guard format == "iplan-configuration", [1, 2].contains(version) else { throw DataIssue.invalid("不支持此配置版本。") }
+        guard format == "iplan-configuration", [1, 2].contains(version) else { throw DataIssue.invalid(.errorConfigurationVersion) }
         try Database(plans: plans).validate()
     }
     func encoded() throws -> Data {
@@ -24,7 +24,7 @@ struct PlanConfiguration: Codable {
             // Previous versions exported the entire database. Read only its definitions.
             struct Legacy: Decodable { let version: Int; let plans: [Plan] }
             let legacy = try JSONDecoder().decode(Legacy.self, from: data)
-            guard legacy.version == 1 else { throw DataIssue.invalid("不支持此配置版本。") }
+            guard legacy.version == 1 else { throw DataIssue.invalid(.errorConfigurationVersion) }
             result = PlanConfiguration(plans: legacy.plans)
         }
         try result.validate()
@@ -48,12 +48,12 @@ enum CompletionPeriod: String, CaseIterable {
     case thisMonth, lastMonth, thisQuarter, lastQuarter, thisHalfYear, thisYear
     var title: String {
         switch self {
-        case .thisMonth: return L("本月（月初至今）")
-        case .lastMonth: return L("上月")
-        case .thisQuarter: return L("本季度（季初至今）")
-        case .lastQuarter: return L("上季度")
-        case .thisHalfYear: return L("本半年（半年初至今）")
-        case .thisYear: return L("今年（年初至今）")
+        case .thisMonth: return L(.reportThisMonth)
+        case .lastMonth: return L(.reportLastMonth)
+        case .thisQuarter: return L(.reportThisQuarter)
+        case .lastQuarter: return L(.reportLastQuarter)
+        case .thisHalfYear: return L(.reportThisHalfYear)
+        case .thisYear: return L(.reportThisYear)
         }
     }
     func interval(now: Date, calendar: Calendar) -> DateInterval {
@@ -120,7 +120,7 @@ struct CompletionReport: Codable {
         var byTask: [TaskTotal] = []
         for group in groups.values {
             let last = group.last!
-            byTask.append(TaskTotal(planID: last.task?.planID, title: last.task?.title ?? L("历史任务"), completedCount: group.count))
+            byTask.append(TaskTotal(planID: last.task?.planID, title: last.task?.title ?? L(.historyPastTask), completedCount: group.count))
         }
         byTask.sort { left, right in
             if left.completedCount != right.completedCount { return left.completedCount > right.completedCount }

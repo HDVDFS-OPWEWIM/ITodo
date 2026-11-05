@@ -3,13 +3,14 @@ set -eu
 IPLAN_ROOT="${0:A:h}"
 mkdir -p "$IPLAN_ROOT/.cache"
 export CLANG_MODULE_CACHE_PATH="$IPLAN_ROOT/.cache/clang"
+/bin/zsh "$IPLAN_ROOT/generate-localizations.command" --check
 IPLAN_FIXTURES="$IPLAN_ROOT/.cache/fixtures"
 if [[ "${1:-}" == "--readme" ]]; then
     IPLAN_CAPTURE="$(mktemp -d "${TMPDIR:-/tmp}/iplan-readme.XXXXXX")"
     trap 'rm -rf "$IPLAN_CAPTURE"' EXIT
     IPLAN_FIXTURES="$IPLAN_CAPTURE/fixtures"
 fi
-xcrun swiftc -parse-as-library -module-cache-path "$IPLAN_ROOT/.cache/swift" "$IPLAN_ROOT/Sources/Localization.swift" "$IPLAN_ROOT/Sources/Workday.swift" "$IPLAN_ROOT/Sources/Core.swift" "$IPLAN_ROOT/Sources/DataExports.swift" "$IPLAN_ROOT/Sources/WorkdayClient.swift" "$IPLAN_ROOT/Tools/Fixtures.swift" -o "$IPLAN_FIXTURES"
+xcrun swiftc -parse-as-library -module-cache-path "$IPLAN_ROOT/.cache/swift" "$IPLAN_ROOT/Sources/Generated/Localization.generated.swift" "$IPLAN_ROOT/Sources/Localization.swift" "$IPLAN_ROOT/Sources/Workday.swift" "$IPLAN_ROOT/Sources/Core.swift" "$IPLAN_ROOT/Sources/DataExports.swift" "$IPLAN_ROOT/Sources/WorkdayClient.swift" "$IPLAN_ROOT/Tools/Fixtures.swift" -o "$IPLAN_FIXTURES"
 if [[ "${1:-}" == "--readme" ]]; then
     mkdir -p "$IPLAN_ROOT/asset"
     for IPLAN_PREVIEW in today panel editor-week workday-settings stats; do

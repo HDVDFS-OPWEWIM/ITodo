@@ -67,7 +67,7 @@ import Foundation
         deletion.preferences { $0.language = .en }
         check(Localization.isEnglish && PlanStore(url: directory.appendingPathComponent("deletion.json")).db.preferences.language == .en, "English preference applied and persists")
         deletion.preferences { $0.language = .zh }
-        check(!Localization.isEnglish && L("普通任务") == "普通任务", "Chinese preference applied immediately")
+        check(!Localization.isEnglish && L(.taskKindTodo) == "普通任务", "Chinese preference applied immediately")
         check(legacy.language == .system, "legacy preferences default to system language")
         let todos = PlanStore(url: directory.appendingPathComponent("todos.json"))
         var task = Plan(title: "整理书架", kind: .todo, rhythm: .once)
@@ -172,7 +172,7 @@ import Foundation
         check(localized.error == "请填写任务名称。", "pending validation error switches back to Chinese")
         localized.clearError()
         check(localized.error == nil, "localized issue can be dismissed")
-        check(!localized.saveWorkdaySettings(hour: 7, settings: WorkdaySettings()) && localized.error == L("每日切换时间应为 00:00 至 06:00。"), "invalid rollover produces localized feedback")
+        check(!localized.saveWorkdaySettings(hour: 7, settings: WorkdaySettings()) && localized.error == L(.errorRolloverHour), "invalid rollover produces localized feedback")
         print("PASS: \(count) state and recovery checks")
     }
 }

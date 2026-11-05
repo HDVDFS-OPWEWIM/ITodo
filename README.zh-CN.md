@@ -140,6 +140,7 @@ IPlan 将**固定任务、普通待办和到期事项放进同一份今日计划
 
 ```text
 Sources/          应用、界面、调度规则、状态、持久化与导出
+Localization/     key/en/zh 翻译维护表与生成的 JSON 语言包
 Assets/           应用图标及图标源图片
 asset/            README 使用的英文界面截图
 Tests/            调度、状态与恢复、工作日集成测试
@@ -147,6 +148,7 @@ Tools/            示例数据与图标生成工具
 docs/             详细规则与开发说明
 Info.plist        应用元信息与最低系统版本
 build.command     构建独立 IPlan.app
+generate-localizations.command 生成语言包与 Swift 类型化 key
 test.command      执行现有测试
 verify-ui.command 隔离界面渲染与原生桌面检查
 make-icon.command 重新生成图标
@@ -154,6 +156,8 @@ launch.command    启动本地构建的应用
 ```
 
 `.gitignore` 排除了构建产物、编译缓存、本地数据和生成的 `Verification/` 内容。源码职责、验证方法和截图生成流程见[开发说明](docs/DEVELOPMENT.md)（英文）。
+
+多语言统一维护在一份 `key / en / zh` JSON 表中。修改文案、生成语言包，以及导入未来在线表格导出的数据，见[翻译维护指南](docs/LOCALIZATION.md)（英文）。
 
 ## 截图
 

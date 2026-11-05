@@ -29,7 +29,11 @@ The script creates `.build.*` beside itself and removes it on exit. It replaces 
 | `Sources/DataExports.swift` | Transferable plan definitions, completion snapshots, calendar export periods and report encoding. |
 | `Sources/Views.swift` | Today, All plans, History, task rows, plan editor, per-plan statistics and native date fields. |
 | `Sources/WorkdayViews.swift` | Rollover/workday settings, configuration testing, and unresolved-workday confirmation overlay. |
-| `Sources/Localization.swift` | Stored language identifiers, English translations, formatting and date display. |
+| `Sources/Localization.swift` | Language selection, typed translation lookup, localized errors, formatting and date display. |
+| `Sources/Generated/Localization.generated.swift` | Generated semantic keys and English/Chinese tables. Do not edit directly. |
+| `Localization/translations.json` | The editable `key / en / zh` translation table. |
+| `Tools/LocalizationCatalog.swift` | Translation-table validation and deterministic JSON/Swift generation. |
+| `Tools/GenerateLocalization.swift` | Generate, check, or import the local translation table. |
 | `Tools/Fixtures.swift` | Isolated sample database generation; optional `--english` sample titles and notes. Never called on ordinary app launch. |
 | `Tools/MakeIcon.swift` | Code-drawn icon, `.icns`, iconset images, and preview generation. |
 
@@ -50,6 +54,7 @@ This runs the repository's existing suites:
 | `Tests/main.swift` | Recurrence, ordering, stable task identity, DST, month-end/leap dates, persistence, export periods/formats, rollover, AB rules and configuration compatibility. |
 | `Tests/StoreTests.swift` | Complete/reactivate/skip actions, bulk deletion, restart persistence, language, configuration replacement, cleanup, snapshots and failed-save/corrupt-data protection. |
 | `Tests/WorkdayTests.swift` | Retry/cache/manual confirmation, stale-result protection, request construction with a mock HTTP transport, real shell execution, timeout and shutdown cancellation. |
+| `Tests/LocalizationTests.swift` | Translation schema, duplicate/colliding keys, missing languages, placeholder checks, escaping and deterministic language packs. |
 
 The test runner compiles into a temporary `.test.*` directory and removes it on exit. Suites use temporary data locations. Do not commit ad-hoc test scripts, scratch databases, or test executables. Delete any temporary validation scripts after success or failure.
 
@@ -85,6 +90,12 @@ For a custom manual preview, the existing app supports `--isolated --smoke-test 
 ```
 
 Regenerates `Assets/IPlan.icns`, `Assets/IPlan.iconset/`, and `Assets/icon-preview.png`. A build invokes this only if the `.icns` file is absent.
+
+## Translation maintenance
+
+Edit `Localization/translations.json`, the single table with `key`, `en`, and `zh` columns. Run `/bin/zsh ./generate-localizations.command` to regenerate the portable JSON language packs and Swift resources. The app uses typed calls such as `L(.tabsToday)`; source-language wording is never used as a lookup key.
+
+The build regenerates these files automatically. Tests and UI verification run the generator's `--check` mode to reject stale output. See the [translation guide](LOCALIZATION.md) for the schema, placeholders, local imports from a future online table, and generated-file rules.
 
 ## Repository hygiene
 

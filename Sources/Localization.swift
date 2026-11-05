@@ -3,7 +3,7 @@ import Foundation
 // Stored identifiers stay stable across languages; only presentation strings change.
 enum AppLanguage: String, Codable, CaseIterable {
     case system, zh, en
-    var title: String { switch self { case .system: return L("跟随系统"); case .zh: return "中文"; case .en: return "English" } }
+    var title: String { switch self { case .system: return L(.appearanceSystem); case .zh: return L(.languageChinese); case .en: return L(.languageEnglish) } }
 }
 enum Localization {
     static var language: AppLanguage = .system
@@ -16,9 +16,10 @@ enum Localization {
     }
     static var locale: Locale { Locale(identifier: isEnglish ? "en_US" : "zh_CN") }
     static func unitTitle(_ unit: String) -> String {
+        // Legacy database aliases for built-in units, never translation keys.
         switch unit {
-        case "次", "times": return L("次")
-        case "杯", "cups": return L("杯")
+        case "次", "times": return L(.unitTimes)
+        case "杯", "cups": return L(.unitCups)
         default: return unit // Custom units are user content.
         }
     }
@@ -26,337 +27,46 @@ enum Localization {
     // Keep the original error until presentation, then translate its category here.
     static func errorDescription(_ error: Error) -> String {
         if let issue = error as? DataIssue { return issue.errorDescription ?? "" }
-        if error is DecodingError { return L("无法解析 JSON 数据，请检查文件内容与格式。") }
-        if error is EncodingError { return L("无法生成 JSON 数据，请检查计划内容。") }
-        if error is CancellationError { return L("操作已取消。") }
+        if error is DecodingError { return L(.errorJsonDecode) }
+        if error is EncodingError { return L(.errorJsonEncode) }
+        if error is CancellationError { return L(.errorCancelled) }
         let failure = error as NSError
         if failure.domain == NSCocoaErrorDomain {
             switch failure.code {
-            case NSFileNoSuchFileError, NSFileReadNoSuchFileError: return L("文件不存在或已被移动，请重新选择。")
-            case NSFileReadNoPermissionError: return L("没有权限读取文件，请检查文件的访问权限。")
-            case NSFileWriteNoPermissionError: return L("没有权限保存文件，请选择可写入的位置。")
-            case NSFileWriteOutOfSpaceError: return L("磁盘空间不足，请释放空间后重试。")
-            case NSFileWriteVolumeReadOnlyError: return L("保存位置为只读，请选择其他位置。")
-            case NSPropertyListReadCorruptError, NSFileReadCorruptFileError: return L("无法解析 JSON 数据，请检查文件内容与格式。")
-            default: return L("无法访问文件，请检查文件和保存位置后重试。")
+            case NSFileNoSuchFileError, NSFileReadNoSuchFileError: return L(.errorFileMissing)
+            case NSFileReadNoPermissionError: return L(.errorFileReadPermission)
+            case NSFileWriteNoPermissionError: return L(.errorFileWritePermission)
+            case NSFileWriteOutOfSpaceError: return L(.errorDiskFull)
+            case NSFileWriteVolumeReadOnlyError: return L(.errorReadOnlyDestination)
+            case NSPropertyListReadCorruptError, NSFileReadCorruptFileError: return L(.errorJsonDecode)
+            default: return L(.errorFileAccess)
             }
         }
-        if failure.domain == NSURLErrorDomain { return L("HTTP 请求失败或超时。") }
+        if failure.domain == NSURLErrorDomain { return L(.errorHttpRequest) }
         if failure.domain == NSPOSIXErrorDomain {
             switch failure.code {
-            case Int(EPERM), Int(EACCES): return L("没有文件访问权限，请检查文件或保存位置。")
-            case Int(ENOENT): return L("文件不存在或已被移动，请重新选择。")
-            case Int(ENOSPC): return L("磁盘空间不足，请释放空间后重试。")
-            case Int(EROFS): return L("保存位置为只读，请选择其他位置。")
+            case Int(EPERM), Int(EACCES): return L(.errorFilePermission)
+            case Int(ENOENT): return L(.errorFileMissing)
+            case Int(ENOSPC): return L(.errorDiskFull)
+            case Int(EROFS): return L(.errorReadOnlyDestination)
             default: break
             }
         }
-        return L("操作未能完成（{0}，错误代码 {1}）。", failure.domain, failure.code)
+        return L(.errorUnknown, failure.domain, failure.code)
     }
-    static let english: [String: String] = [
-        "无法解析 JSON 数据，请检查文件内容与格式。": "Unable to parse JSON data. Check the file contents and format.",
-        "无法生成 JSON 数据，请检查计划内容。": "Unable to encode JSON data. Check the plan contents.",
-        "操作已取消。": "The operation was cancelled.",
-        "文件不存在或已被移动，请重新选择。": "The file is missing or has moved. Choose it again.",
-        "没有权限读取文件，请检查文件的访问权限。": "Permission to read the file was denied. Check its access permissions.",
-        "没有权限保存文件，请选择可写入的位置。": "Permission to save the file was denied. Choose a writable location.",
-        "磁盘空间不足，请释放空间后重试。": "The disk is full. Free some space and try again.",
-        "保存位置为只读，请选择其他位置。": "The destination is read-only. Choose another location.",
-        "无法访问文件，请检查文件和保存位置后重试。": "Unable to access the file. Check the file and destination, then try again.",
-        "没有文件访问权限，请检查文件或保存位置。": "File access was denied. Check the file or destination permissions.",
-        "操作未能完成（{0}，错误代码 {1}）。": "The operation could not be completed ({0}, error code {1}).",
-        "导出计划配置": "Export plan configuration",
-        "选择计划配置": "Choose plan configuration",
-        "选择工作日脚本": "Choose workday script",
-        "导出": "Export",
-        "打开": "Open",
-        "选择": "Choose",
-        "请求正文": "Body",
-        "每周规则（四选一）": "Weekly rule (choose one)",
-        "指定星期": "Selected weekdays",
-        "仅在已确认的工作日进入今日计划。切回指定星期时保留之前选择的日期。": "Appears only on confirmed workdays. Switching back to selected weekdays restores your previous selection.",
-        "每日切换与工作日设置…": "Day rollover and workday settings…",
-        "已开启": "On",
-        "已关闭": "Off",
-        "响应必须是包含布尔值 isWorkday 的 JSON，且不超过 64 KB。": "Return JSON with a boolean isWorkday, up to 64 KB.",
-        "响应日期与请求的计划日不一致。": "The response date does not match the requested plan day.",
-        "只需返回 isWorkday：true 为工作日，false 为休息日。date 可省略，提供时须与请求日期一致。": "Return isWorkday: true for a workday, false for a rest day. The date field is optional; if provided, it must match the request.",
-        "{0}：{1}": "{0}: {1}",
-        "按钮表示本周休息方式，下周自动轮替；周一至周五跟随工作日结果，周六按 AB 周轮替，周日休息，手动确认优先。": "Choose this week's days off; next week alternates. Mon–Fri follows the workday result, Saturdays alternate, and Sundays are off. Manual confirmation takes priority.",
-        "AB 周（周六隔周上班）": "AB Week (alternate Saturdays)",
-        "工作日渠道暂不可用。": "Workday source is temporarily unavailable.",
-        "HTTP 请求失败或超时。": "HTTP request failed or timed out.",
-        "HTTP 请求未返回成功状态。": "The HTTP response was not successful.",
-        "Headers 必须是字符串键值组成的 JSON 对象。": "Headers must be a JSON object with string keys and values.",
-        "Headers（JSON 对象）": "Headers (JSON object)",
-        "shell 脚本执行超时。": "Shell script timed out.",
-        "shell 脚本未成功退出。": "Shell script exited unsuccessfully.",
-        "仅保存在本机，不随计划配置导出。无计划时不执行同步。": "Stored only on this Mac, excluded from plan exports. No sync runs when there are no plans.",
-        "今天是休息日": "Today is a rest day",
-        "今天是工作日": "Today is a workday",
-        "休息日": "Rest day",
-        "保存设置": "Save settings",
-        "关闭后，自定义工作日按周一至周五计算；已有 AB 周任务继续隔周轮替。": "When disabled, custom workdays use Mon–Fri. Existing AB Week tasks continue alternating.",
-        "切换前仍属于前一天；固定任务、今天放弃及工作日同步使用同一日期。": "Before this time, the previous plan day continues. Routines, daily skips, and workday sync share this date.",
-        "启用自定义工作日渠道": "Enable custom workday source",
-        "响应超过 64 KB。": "Response exceeds 64 KB.",
-        "地址、Headers 和 Body 支持 {date}、{timezone}。": "URL, headers, and body support {date} and {timezone}.",
-        "大小周休六日": "AB Week: Sat + Sun off",
-        "大小周休日": "AB Week: Sun off",
-        "工作日": "Workday",
-        "工作日获取：关闭": "Workday source: Off",
-        "工作日获取：开启（同步中）": "Workday source: On (syncing)",
-        "工作日获取：开启（已确认）": "Workday source: On (confirmed)",
-        "工作日获取：开启（待手动确认）": "Workday source: On (confirmation required)",
-        "工作日获取：开启（暂无计划）": "Workday source: On (no plans)",
-        "工作日（自定义）": "Workdays (custom)",
-        "当前计划日 {0}：{1}（{2}）": "Plan day {0}: {1} ({2})",
-        "手动确认": "Manual confirmation",
-        "打开设置": "Open settings",
-        "无法启动 shell 脚本。": "Unable to launch shell script.",
-        "无法读取 shell 执行状态。": "Unable to read shell exit status.",
-        "本地 shell 脚本": "Local shell script",
-        "正在获取今日工作日状态": "Checking today's workday status",
-        "每日切换与工作日": "Day rollover and workdays",
-        "每日切换时间": "Day rollover time",
-        "每日切换时间应为 00:00 至 06:00。": "Day rollover must be between 00:00 and 06:00.",
-        "每日切换：{0}": "Day rollover: {0}",
-        "每次最多 8 秒，共尝试 3 次；失败后两个窗口均需手动确认当日工作状态。": "Up to 8 seconds per attempt, 3 attempts in total. If all fail, both windows wait for your workday confirmation.",
-        "测试中…": "Testing…",
-        "测试失败：{0}": "Test failed: {0}",
-        "测试当前配置": "Test configuration",
-        "渠道多次尝试仍失败。确认后生成今日清单，结果会保存到本次计划日结束。": "The source failed after retries. Confirm to show today's list. Your answer is saved until this plan day ends.",
-        "渠道结果": "Source result",
-        "用户手动确认": "Confirmed manually",
-        "由 /bin/zsh 执行文件，参数为日期、时区；也可读取 IPLAN_DATE、IPLAN_TIME_ZONE。标准输出仅返回 JSON。": "Runs the file using /bin/zsh with date and timezone arguments. IPLAN_DATE and IPLAN_TIME_ZONE are also available. Return only JSON on stdout.",
-        "第 {0} / 3 次尝试": "Attempt {0} of 3",
-        "统一返回格式": "Response format",
-        "脚本绝对路径": "Absolute script path",
-        "脚本输出超过 64 KB。": "Script output exceeds 64 KB.",
-        "自定义渠道已关闭，暂按周一至周五及 AB 周规则计算。": "Custom source is off. Using Mon–Fri and AB Week rules.",
-        "获取方式": "Source",
-        "设置": "Settings",
-        "请填写有效的 HTTP 或 HTTPS 地址。": "Enter a valid HTTP or HTTPS URL.",
-        "请求方法": "Method",
-        "请求方法请选择 GET 或 POST。": "Choose GET or POST.",
-        "请确认今日是否为工作日": "Is today a workday?",
-        "请选择可读取的本地 shell 脚本文件。": "Choose a readable local shell script.",
-        "选择文件…": "Choose file…",
-        "重新获取": "Retry",
-        "重新获取今日工作日": "Refresh today's workday status",
-        "不支持此配置版本。": "This configuration version is not supported.",
-        "导出配置…": "Export configuration…",
-        "使用外部配置…": "Use external configuration…",
-        "使用外部配置": "Use external configuration",
-        "使用外部配置替换全部计划？": "Replace all plans with an external configuration?",
-        "将使用文件中的 {0} 个计划替换当前计划。本机完成记录、语言和外观设置保留，不会从文件导入。": "Replace current plans with {0} plans from this file. Local completion records, language, and appearance settings are kept and are not imported.",
-        "清理全部完成日志？": "Clear all completion logs?",
-        "此操作会清空全部完成日志，之前完成任务的全部历史统计将消失。已完成的任务保持完成，现有计划、未完成进度及放弃记录保留。": "This clears all completion logs and removes all historical completion statistics. Completed tasks stay completed. Plans, unfinished progress, and skip records are kept.",
-        "清理完成日志": "Clear completion logs",
-        "清理完成日志…": "Clear completion logs…",
-        "导出完成统计": "Export completion statistics",
-        "本月（月初至今）": "This month to date",
-        "上月": "Last month",
-        "本季度（季初至今）": "This quarter to date",
-        "上季度": "Last quarter",
-        "本半年（半年初至今）": "This half-year to date",
-        "今年（年初至今）": "This year to date",
-        "无法读取本地数据，已保护原文件，暂停写入。可通过“配置 → 使用外部配置”恢复。\n{0}": "Unable to read local data. The original file is protected and writes are disabled. Restore plan definitions via Configuration → Use external configuration.\n{0}",
-        "杯": "cups",
-        "已逾期 1 天 · ": "1 day overdue · ",
-        "还有 1 天 · ": "Due in 1 day · ",
-        "固定任务": "Routine task",
-        "到期任务": "Due task",
-        "普通任务": "General task",
-        "每天": "Daily",
-        "每周": "Weekly",
-        "每月": "Monthly",
-        "每年": "Yearly",
-        "普通": "One-time",
-        "次": "times",
-        "普通任务 · 无截止日期": "General task · No due date",
-        "普通任务 · 有截止日期": "General task · Has due date",
-        "日": "Sun",
-        "一": "Mon",
-        "二": "Tue",
-        "三": "Wed",
-        "四": "Thu",
-        "五": "Fri",
-        "六": "Sat",
-        "每月 ": "Monthly · ",
-        " 日": "",
-        "普通 · 不重复": "One-time · No repeat",
-        "天": "days",
-        "周": "weeks",
-        "个月": "months",
-        "年": "years",
-        "每 {0} {1}到期": "Due every {0} {1}",
-        "请填写任务名称。": "Enter a task name.",
-        "任务名称最多 120 个字符。": "Task names can contain up to 120 characters.",
-        "每日目标应为 1–999。": "The target must be between 1 and 999.",
-        "重复间隔应为 1–365。": "The repeat interval must be between 1 and 365.",
-        "普通任务不能设置重复周期。": "General tasks cannot repeat.",
-        "固定计划请选择每天、每周或每月。": "Choose daily, weekly, or monthly for a routine.",
-        "请至少选择一周中的一天。": "Select at least one weekday.",
-        "请至少选择一个有效日期。": "Select at least one valid day.",
-        "跟随系统": "System",
-        "浅色": "Light",
-        "深色": "Dark",
-        "不支持此数据版本。": "This data version is not supported.",
-        "数据格式无效。": "Invalid data format.",
-        "无法读取本地数据，已保护原文件，暂停写入。可通过“配置 → 使用Json配置”恢复。\n{0}": "Unable to read local data. The original file is protected and writes are disabled. Restore via Configuration → Use JSON configuration.\n{0}",
-        "当前数据读取失败。请先使用有效的 JSON 配置恢复。": "Unable to read current data. Restore a valid JSON configuration first.",
-        "保存失败，本次修改未生效：{0}": "Could not save this change: {0}",
-        "导出失败：{0}": "Export failed: {0}",
-        "使用此 JSON 配置替换当前数据？": "Replace current data with this JSON configuration?",
-        "将使用 {0} 个计划及其记录和偏好设置替换当前数据。替换前会保留当前数据文件。": "This replaces current data with {0} plans, their records, and preferences. A copy of the current data is retained first.",
-        "使用配置": "Use configuration",
-        "取消": "Cancel",
-        "使用配置失败：{0}": "Could not apply configuration: {0}",
-        "数据受保护 · 可使用外部配置恢复计划": "Data protected · Restore plans from external configuration",
-        "删除计划及记录": "Delete plans and records",
-        "将删除所选计划及其全部完成记录。删除前保留一份自动备份。": "Selected plans and all their completion records will be deleted. One automatic backup is retained before deletion.",
-        "好": "OK",
-        "窗口置顶；开启后保持显示": "Keep this panel visible and on top",
-        "打开完整窗口": "Open main window",
-        "添加": "Add",
-        "添加任务": "Add task",
-        "选择任务类型": "Choose task type",
-        "视图": "View",
-        "把想做的事，放进今天。": "Make room for what matters today.",
-        "今天的安排已处理": "Today's tasks are handled",
-        "今天，慢慢完成。": "One task at a time.",
-        "{0} 待办  ·  {1} 完成": "{0} pending  ·  {1} done",
-        "  ·  {0} 放弃": "  ·  {0} skipped",
-        "搜索计划": "Search tasks",
-        "今天留一点空间": "A little room for today",
-        "添加一个待办，按自己的节奏完成。": "Add a task and finish it at your own pace.",
-        "搜索所有计划": "Search all plans",
-        "完成选择": "Done selecting",
-        "批量删除": "Bulk delete",
-        "全选当前结果": "Select results",
-        "清空选择": "Clear selection",
-        "删除所选…": "Delete selected…",
-        "从一个小计划开始": "Start with a small plan",
-        "普通待办、固定计划和到期事项，都可以从这里开始。": "Start with a general task, a routine, or a due task.",
-        "首次到期 ": "First due ",
-        "到期 ": "Due ",
-        "编辑": "Edit",
-        "删除": "Delete",
-        "查看此计划统计": "View task statistics",
-        "再次激活": "Reactivate",
-        "编辑计划": "Edit plan",
-        "删除计划…": "Delete plan…",
-        "每一次完成，都有记录": "Every completed task counts",
-        "累计完成": "Total completed",
-        "近 30 天": "Last 30 days",
-        "运行中计划": "Active plans",
-        "最近 7 天 · 完成次数": "Last 7 days · Completions",
-        "按计划统计": "By plan",
-        "{0} 次完成": "{0} completed",
-        "· {0} 次放弃记录": "· {0} skip records",
-        "统计以实际完成日期计算；每天的多次目标完成后计为一次计划完成。到期任务的放弃记录以周期计，同周期多天放弃记一条。": "Statistics use the actual completion date. A multi-count target counts as one completion. Due-task skips are counted once per cycle.",
-        "最近完成": "Recently completed",
-        "历史任务": "Past task",
-        "已置顶": "Pinned",
-        "点击外部收起": "Click outside to dismiss",
-        "仅存本机": "Stored on this Mac",
-        "已完成；右键选择再次激活": "Completed; right-click to reactivate",
-        "标记完成": "Mark complete",
-        "已完成 {0}": "Completed {0}",
-        "完成 {0}": "Complete {0}",
-        "恢复": "Restore",
-        "增加 1 {0}": "Add 1 {0}",
-        "恢复今天的任务": "Restore today's task",
-        "今天放弃": "Skip today",
-        "减少一次": "Decrease count",
-        "已完成 · ": "Completed · ",
-        "今天已放弃": "Skipped today",
-        "已逾期 {0} 天 · ": "{0} days overdue · ",
-        "今天到期": "Due today",
-        "还有 {0} 天 · ": "Due in {0} days · ",
-        "类型": "Type",
-        "想做什么": "What would you like to do?",
-        "例如：学习 15 个单词": "For example: learn 15 words",
-        "备注（可选）": "Notes (optional)",
-        "出现频率": "Frequency",
-        "重复（可选）": "Repeat (optional)",
-        "到期一次 · 不重复": "One due date · No repeat",
-        "再次点击已选周期可取消重复，保留到期日。": "Click the selected interval again to turn off repetition.",
-        "在这些日子进入今日计划": "Show in today's list on these days",
-        "周一至周五": "Mon–Fri",
-        "周末": "Weekend",
-        "每月日期 · 可多选": "Days of the month · Select multiple",
-        "重置": "Reset",
-        "反选": "Invert",
-        "当月没有所选日期时，该日期跳过。例：31 日不会移到 30 日。": "Missing dates are skipped. For example, the 31st does not move to the 30th.",
-        "此任务使用旧版按天或按周重复规则。请选择每月、每年，或改为不重复后保存；取消不会改变原规则。": "This task uses a legacy daily or weekly schedule. Choose monthly, yearly, or no repeat to save. Cancel keeps the original schedule.",
-        "改为不重复": "Turn off repetition",
-        "每 {0} ": "Every {0} ",
-        "设置到期日期": "Set a due date",
-        "到期日": "Due date",
-        "开始日期": "Start date",
-        "首次到期日": "First due date",
-        "普通待办，未完成会一直保留。到期日期可选，不设置就没有截止限制。": "A general task stays on your list until completed. The due date is optional.",
-        "只在指定日期出现；今天未完成不会积压到明天。右键可标记今天放弃。": "Shown only on scheduled days. Unfinished routines do not carry over. Right-click to skip today.",
-        "创建后即可在清单中处理。到期未完成会持续保留；重复任务按周期分别记录。月末/闰日到期在短月份取最后一天。": "Available as soon as created. Overdue tasks stay on the list; each repeat cycle has its own record. Missing month-end or leap dates use the last day of the month.",
-        "修改重复规则会影响后续清单；已保存的完成记录保留。": "Schedule changes affect future lists. Saved completion records are retained.",
-        "保存计划": "Save plan",
-        "请选择不重复、每月或每年。": "Choose no repeat, monthly, or yearly.",
-        "已选择": "Selected",
-        "未选择": "Not selected",
-        " · 单独统计": " · Task statistics",
-        "关闭": "Close",
-        "近 30 天完成": "Completed in 30 days",
-        "放弃记录": "Skip records",
-        "近 7 天 · 完成次数": "Last 7 days · Completions",
-        "按计划日期查看记录": "Records by scheduled date",
-        "还没有记录，完成第一次计划后就能在这里查看。": "No records yet. Complete a task to see it here.",
-        "已完成": "Completed",
-        "放弃于 {0}": "Skipped on {0}",
-        "未完成": "Pending",
-        "按实际完成时间统计；到期任务同一周期多次放弃仅保留最后一次。未操作的日期不生成记录。": "Statistics use actual completion times. Only the last skip in each due-task cycle is retained. Untouched dates do not create records.",
-        "IPlan · 今日计划": "IPlan · Today",
-        "学习 15 个单词": "Learn 15 words",
-        "参加社交组织": "Attend a community event",
-        "整理书架": "Organize the bookshelf",
-        "提交资料": "Submit documents",
-        "交房租": "Pay rent",
-        "全部": "All",
-        "今日计划": "Today",
-        "全部计划": "All plans",
-        "完成记录": "History",
-        "IPlan 今日计划": "IPlan Today",
-        "IPlan · {0} 项待办；左键打开，右键菜单": "IPlan · {0} pending; click to open, right-click for menu",
-        "今日计划 · {0} 项待办": "Today · {0} pending",
-        " · 今天放弃": " · Skipped today",
-        "退出 IPlan": "Quit IPlan",
-        "配置": "Configuration",
-        "导出 JSON 备份…": "Export JSON backup…",
-        "使用Json配置…": "Use JSON configuration…",
-        "外观": "Appearance",
-        "关于 IPlan": "About IPlan",
-        "撤销": "Undo",
-        "剪切": "Cut",
-        "复制": "Copy",
-        "粘贴": "Paste",
-        "全选": "Select all",
-        "窗口": "Window",
-        "关闭窗口": "Close window",
-        "打开小面板": "Open panel",
-        "删除 {0} 个计划？": "Delete {0} plans?",
-        "已选择 {0} 项": "{0} selected",
-        "选择 {0}": "Select {0}",
-        "添加{0}": "Add {0}",
-        "语言": "Language",
-        "中文": "中文",
-        "English": "English",
-        "不重复": "No repeat",
-    ]
 }
-func L(_ key: String, _ arguments: Any...) -> String {
-    var text = Localization.isEnglish ? (Localization.english[key] ?? key) : key
-    for (index, value) in arguments.enumerated() { text = text.replacingOccurrences(of: "{\(index)}", with: String(describing: value)) }
+
+private let localizedArguments = try! NSRegularExpression(pattern: #"\{([0-9]+)\}"#)
+
+func L(_ key: L10nKey, _ arguments: Any...) -> String {
+    let table = Localization.isEnglish ? GeneratedLocalization.en : GeneratedLocalization.zh
+    var text = table[key] ?? GeneratedLocalization.en[key] ?? key.rawValue
+    assert(arguments.count == key.argumentCount, "Wrong argument count for \(key.rawValue)")
+    // Replace from the end so argument contents cannot be interpreted as templates.
+    for match in localizedArguments.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+        guard let index = Int((text as NSString).substring(with: match.range(at: 1))), arguments.indices.contains(index), let range = Range(match.range, in: text) else { continue }
+        text.replaceSubrange(range, with: String(describing: arguments[index]))
+    }
     return text
 }
 func displayDate(_ date: Date, time: Bool = false) -> String {
