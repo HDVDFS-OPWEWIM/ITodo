@@ -31,14 +31,14 @@ Task kinds, page selections, and saved language identifiers remain separate enum
 From the project root:
 
 ```sh
-/bin/zsh ./generate-localizations.command
+/bin/zsh ./Scripts/generate-localizations.command
 ```
 
 The generator uses Swift and Foundation from Xcode Command Line Tools. It requires no Python, Node.js, third-party package, network connection, or account.
 
 ```text
 Localization/translations.json
-        ↓ generate-localizations.command
+        ↓ Scripts/generate-localizations.command
 Localization/Generated/en.json
 Localization/Generated/zh.json
 Sources/Generated/Localization.generated.swift
@@ -95,7 +95,7 @@ Use `\n` for a newline in JSON. Quotes and backslashes must use standard JSON es
 A future spreadsheet or online document can use the same `key / en / zh` columns. Export its rows as a local JSON array with this schema, then run:
 
 ```sh
-/bin/zsh ./generate-localizations.command --import /path/to/exported-translations.json
+/bin/zsh ./Scripts/generate-localizations.command --import /path/to/exported-translations.json
 ```
 
 The complete import is validated before the source table or generated files change. A valid import replaces the complete local table and regenerates all outputs. Include every existing key you intend to keep: removing or renaming a key still referenced by Swift will fail compilation.
@@ -107,8 +107,8 @@ The current schema supports English and Chinese. Supporting another language req
 ## Validate changes
 
 ```sh
-/bin/zsh ./generate-localizations.command --check
-/bin/zsh ./test.command
+/bin/zsh ./Scripts/generate-localizations.command --check
+/bin/zsh ./Scripts/test.command
 ```
 
 The generator rejects duplicate or malformed keys, Swift identifier collisions, missing/blank language values, unexpected columns, and inconsistent placeholders. `--check` also rejects stale or manually modified generated output without changing any files.

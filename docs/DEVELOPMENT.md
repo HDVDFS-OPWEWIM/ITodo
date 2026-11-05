@@ -17,6 +17,21 @@ The build compiles all source files with optimization, links AppKit and SwiftUI,
 
 The script creates `.build.*` beside itself and removes it on exit. It replaces `IPlan.app` only after compilation and signing complete. Quit a running IPlan before rebuilding. Compiler module caches live in `.cache/` and can be regenerated. The app bundle is generated locally and excluded from source control; it is not a signed/notarized release artifact.
 
+## Command layout
+
+The repository root keeps the two user entry points. Development commands live in `Scripts/`; their Swift implementations live in `Tools/`.
+
+| Command, relative to the project root | Purpose |
+| --- | --- |
+| `./build.command` | Build the standalone app, including localization generation. |
+| `./launch.command` | Open the locally built app. |
+| `./Scripts/test.command` | Run all four automated test suites. |
+| `./Scripts/verify-ui.command` | Render isolated UI previews and run desktop checks; supports `--readme`. |
+| `./Scripts/generate-localizations.command` | Generate language packs; supports `--check` and `--import`. |
+| `./Scripts/make-icon.command` | Regenerate app artwork. |
+
+All command files are executable and can also be invoked with `/bin/zsh`. Each resolves the project root from its own location, so it works when launched from another working directory or double-clicked in Finder. App output, caches, and verification data stay at their existing project-root locations, outside `Scripts/`.
+
 ## Source map
 
 | File | Responsibility |
@@ -44,7 +59,7 @@ The data flow is `views / menu actions → PlanStore → DiskStore`; `Planner` d
 ## Tests
 
 ```sh
-/bin/zsh ./test.command
+/bin/zsh ./Scripts/test.command
 ```
 
 This runs the repository's existing suites:
@@ -63,7 +78,7 @@ The test runner compiles into a temporary `.test.*` directory and removes it on 
 Build the app first. UI capture requires a macOS graphical login session and briefly opens isolated application windows.
 
 ```sh
-/bin/zsh ./verify-ui.command
+/bin/zsh ./Scripts/verify-ui.command
 ```
 
 The full workflow creates generated output under `Verification/`, including separate demo databases, Chinese/English/light/dark view captures, menu descriptions, export examples, and checks. This directory is ignored by Git and is not read as normal user data.
@@ -74,7 +89,7 @@ The smoke path uses the real SwiftUI/AppKit views. It renders the selected view 
 
 ```sh
 /bin/zsh ./build.command
-/bin/zsh ./verify-ui.command --readme
+/bin/zsh ./Scripts/verify-ui.command --readme
 ```
 
 This reuses the existing fixture generator and smoke-capture path, sets English explicitly, and writes six PNGs into `asset/`: Today, panel, weekly editor, workday settings, History, and dark Today. It also runs the existing native desktop checks. Sample task names and notes are English; interface language selection does not translate user-entered titles.
@@ -86,14 +101,14 @@ For a custom manual preview, the existing app supports `--isolated --smoke-test 
 ## Icon generation
 
 ```sh
-/bin/zsh ./make-icon.command
+/bin/zsh ./Scripts/make-icon.command
 ```
 
 Regenerates `Assets/IPlan.icns`, `Assets/IPlan.iconset/`, and `Assets/icon-preview.png`. A build invokes this only if the `.icns` file is absent.
 
 ## Translation maintenance
 
-Edit `Localization/translations.json`, the single table with `key`, `en`, and `zh` columns. Run `/bin/zsh ./generate-localizations.command` to regenerate the portable JSON language packs and Swift resources. The app uses typed calls such as `L(.tabsToday)`; source-language wording is never used as a lookup key.
+Edit `Localization/translations.json`, the single table with `key`, `en`, and `zh` columns. Run `/bin/zsh ./Scripts/generate-localizations.command` to regenerate the portable JSON language packs and Swift resources. The app uses typed calls such as `L(.tabsToday)`; source-language wording is never used as a lookup key.
 
 The build regenerates these files automatically. Tests and UI verification run the generator's `--check` mode to reject stale output. See the [translation guide](LOCALIZATION.md) for the schema, placeholders, local imports from a future online table, and generated-file rules.
 

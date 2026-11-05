@@ -12,7 +12,7 @@ import Foundation
         let root = URL(fileURLWithPath: rootPath, isDirectory: true)
         let options = Array(arguments.dropFirst())
         if options == ["--help"] {
-            print("Usage: /bin/zsh ./generate-localizations.command [--check | --import table.json]")
+            print("Usage: /bin/zsh ./Scripts/generate-localizations.command [--check | --import table.json]")
             return
         }
         let check = options == ["--check"]
@@ -26,7 +26,7 @@ import Foundation
         if check {
             let stale = outputs.keys.sorted().filter { (try? Data(contentsOf: root.appendingPathComponent($0))) != outputs[$0] }
             guard stale.isEmpty else {
-                throw LocalizationCatalog.Invalid(message: "Generated files are stale: \(stale.joined(separator: ", ")). Run /bin/zsh ./generate-localizations.command.")
+                throw LocalizationCatalog.Invalid(message: "Generated files are stale: \(stale.joined(separator: ", ")). Run /bin/zsh ./Scripts/generate-localizations.command.")
             }
             print("PASS: \(catalog.rows.count) translation keys; generated language packs and Swift keys are current.")
             return

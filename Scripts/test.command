@@ -1,9 +1,9 @@
 #!/bin/zsh
 set -eu
-IPLAN_ROOT="${0:A:h}"
+IPLAN_ROOT="${0:A:h:h}"
 mkdir -p "$IPLAN_ROOT/.cache"
 export CLANG_MODULE_CACHE_PATH="$IPLAN_ROOT/.cache/clang"
-/bin/zsh "$IPLAN_ROOT/generate-localizations.command" --check
+/bin/zsh "$IPLAN_ROOT/Scripts/generate-localizations.command" --check
 export SWIFT_MODULECACHE_PATH="$IPLAN_ROOT/.cache/swift"
 IPLAN_TEST="$(mktemp -d "$IPLAN_ROOT/.test.XXXXXX")"
 trap 'rm -rf "$IPLAN_TEST"' EXIT

@@ -1,6 +1,6 @@
 #!/bin/zsh
 set -eu
-IPLAN_ROOT="${0:A:h}"
+IPLAN_ROOT="${0:A:h:h}"
 mkdir -p "$IPLAN_ROOT/.cache"
 export CLANG_MODULE_CACHE_PATH="$IPLAN_ROOT/.cache/clang"
 export SWIFT_MODULECACHE_PATH="$IPLAN_ROOT/.cache/swift"

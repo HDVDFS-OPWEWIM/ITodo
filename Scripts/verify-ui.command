@@ -1,9 +1,9 @@
 #!/bin/zsh
 set -eu
-IPLAN_ROOT="${0:A:h}"
+IPLAN_ROOT="${0:A:h:h}"
 mkdir -p "$IPLAN_ROOT/.cache"
 export CLANG_MODULE_CACHE_PATH="$IPLAN_ROOT/.cache/clang"
-/bin/zsh "$IPLAN_ROOT/generate-localizations.command" --check
+/bin/zsh "$IPLAN_ROOT/Scripts/generate-localizations.command" --check
 IPLAN_FIXTURES="$IPLAN_ROOT/.cache/fixtures"
 if [[ "${1:-}" == "--readme" ]]; then
     IPLAN_CAPTURE="$(mktemp -d "${TMPDIR:-/tmp}/iplan-readme.XXXXXX")"

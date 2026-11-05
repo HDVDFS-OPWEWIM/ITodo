@@ -143,15 +143,12 @@ Sources/          应用、界面、调度规则、状态、持久化与导出
 Localization/     key/en/zh 翻译维护表与生成的 JSON 语言包
 Assets/           应用图标及图标源图片
 asset/            README 使用的英文界面截图
-Tests/            调度、状态与恢复、工作日集成测试
-Tools/            示例数据与图标生成工具
+Tests/            调度、状态与恢复、工作日和多语言测试
+Scripts/          测试、界面验证、图标与多语言生成等开发命令
+Tools/            多语言、示例数据与图标的 Swift 工具实现
 docs/             详细规则与开发说明
 Info.plist        应用元信息与最低系统版本
 build.command     构建独立 IPlan.app
-generate-localizations.command 生成语言包与 Swift 类型化 key
-test.command      执行现有测试
-verify-ui.command 隔离界面渲染与原生桌面检查
-make-icon.command 重新生成图标
 launch.command    启动本地构建的应用
 ```
 
