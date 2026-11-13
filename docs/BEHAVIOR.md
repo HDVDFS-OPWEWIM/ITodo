@@ -57,11 +57,11 @@ Custom workday sources are optional and off by default. Once enabled, a source r
 ### HTTP and shell contract
 
 - HTTP supports HTTP/HTTPS, GET/POST, string-valued JSON headers, and a POST body. `{date}` and `{timezone}` are expanded in URL, headers, and body; the URL time-zone value is percent-encoded.
-- Shell executes a selected readable file via `/bin/zsh`, passing date and time zone as literal arguments `$1` and `$2`. The same values are exposed as `IPLAN_DATE` and `IPLAN_TIME_ZONE`. It does not construct a shell command by concatenating configuration text.
+- Shell executes a selected readable file via `/bin/zsh`, passing only the planning date as the literal argument `$1`, also available as `IPLAN_DATE`. IPlan supplies no time-zone argument or dedicated time-zone environment variable; the script controls its own time zone. Scripts that previously read the second positional argument must handle the time zone themselves. No shell command is constructed by concatenating configuration text.
 - Return `{"isWorkday":true}` or `{"isWorkday":false}`. `isWorkday` must be a JSON boolean, not a number or string. An optional `date` must match the requested `YYYY-MM-DD` planning date. An optional `reason` can describe the decision.
 - HTTP must return 2xx. Shell must exit 0 with the JSON on stdout; the exit code itself is not a workday/rest-day signal. Convert a differently shaped API response in your own script if needed. An obsolete `override` field is ignored.
 - Each attempt has an 8-second limit, with three attempts and 1- then 2-second retry delays. HTTP responses and shell output are limited to 64 KB. Cancellation, timeout, and app shutdown terminate tracked shell process groups, including children.
-- **Test configuration** runs one test without setting today's decision. It executes the configured request or script.
+- **Test configuration** runs one test without setting today's decision. It executes the configured request or script. Failures appear in red and can be selected and copied. Failed scripts report their exit code or termination signal, followed by stderr when available (up to 4,096 characters, with an ellipsis if truncated). App messages follow the selected interface language; script diagnostics retain their original text. Stderr alone does not fail a script that exits 0 and returns valid JSON on stdout.
 
 If all attempts fail, both windows show a confirmation overlay. Choose workday or rest day to release the list. The manual decision is saved until this planning day ends, including across restarts. Background failure does not open a window on its own. Use **Refresh today's workday status** to query again.
 

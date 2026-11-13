@@ -110,7 +110,7 @@ The default is **00:00**. Choose any whole hour through **06:00**. With **03:00*
 This is optional and disabled by default. In the same settings window, enable a custom workday source and choose:
 
 - **HTTP:** GET or POST, with JSON headers and an optional POST body. URL, headers, and body accept `{date}` and `{timezone}` placeholders.
-- **Local shell script:** choose a readable script file. IPlan runs it using `/bin/zsh`, passing the planning date as `$1` and time zone as `$2`; `IPLAN_DATE` and `IPLAN_TIME_ZONE` provide the same values.
+- **Local shell script:** choose a readable script file. IPlan runs it using `/bin/zsh`, passing only the planning date as `$1` (also available as `IPLAN_DATE`). IPlan does not pass a time zone; the script decides how to handle it.
 
 Both return JSON with a boolean:
 
@@ -118,7 +118,7 @@ Both return JSON with a boolean:
 {"isWorkday": true}
 ```
 
-`false` means a rest day. An optional `date` must match the requested planning date. HTTP must return 2xx; shell must exit with code 0 and print the JSON to stdout. Use **Test configuration** before saving.
+`false` means a rest day. An optional `date` must match the requested planning date. HTTP must return 2xx; shell must exit with code 0 and print the JSON to stdout. Use **Test configuration** before saving. Failures appear in red; a failed script shows its exit code or termination signal and stderr so you can identify the cause.
 
 For a weekly routine, choose **Workdays (custom)** to follow that decision, or choose an **AB Week** option for alternating working Saturdays. Ordinary selected-weekday routines keep their own schedule.
 

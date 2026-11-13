@@ -116,10 +116,16 @@ struct Database: Codable, Equatable {
 enum DataIssue: LocalizedError {
     case invalid(L10nKey)
     case operation(L10nKey, Error)
+    case shellExit(Int32, String)
+    case shellSignal(Int32, String)
     var errorDescription: String? {
         switch self {
         case .invalid(let key): return L(key)
         case .operation(let key, let cause): return L(key, Localization.errorDescription(cause))
+        case .shellExit(let code, let details):
+            return details.isEmpty ? L(.errorShellExitCode, code) : L(.errorShellExitDetails, code, details)
+        case .shellSignal(let signal, let details):
+            return details.isEmpty ? L(.errorShellSignal, signal) : L(.errorShellSignalDetails, signal, details)
         }
     }
 }

@@ -443,6 +443,16 @@ import SwiftUI
             check(captureView(settingsView, to: capture), "workday validation screenshot: " + language.rawValue)
         }
         formWindow.orderOut(nil)
+        store.preferences { $0.workday.source = .shell; $0.workday.scriptPath = "/path/to/workday.sh" }
+        store.stopWorkdaySync()
+        let failureView = NSHostingView(rootView: WorkdaySettingsView(store: store, initialTestFailure: DataIssue.shellExit(2, "error: unrecognized arguments: extra"), close: {}))
+        formWindow.contentView = failureView; formWindow.makeKeyAndOrderFront(nil)
+        for language in [AppLanguage.en, .zh] {
+            store.preferences { $0.language = language }; settleViews(); failureView.layoutSubtreeIfNeeded()
+            let capture = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("workday-test-failure-" + language.rawValue + ".png")
+            check(captureView(failureView, to: capture), "workday test failure screenshot: " + language.rawValue)
+        }
+        formWindow.orderOut(nil)
         let output = URL(fileURLWithPath: path).deletingLastPathComponent()
         func menuDescription(_ menu: NSMenu) -> [[String: Any]] {
             menu.items.filter { !$0.isSeparatorItem }.map { item in

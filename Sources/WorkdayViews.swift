@@ -4,6 +4,7 @@ import AppKit
 private enum WorkdayTestResult {
     case success(String, Bool)
     case failure(Error)
+    var isFailure: Bool { if case .failure = self { return true }; return false }
     var text: String {
         switch self {
         case .success(let date, let isWorkday): return L(.formatDateValue, date, isWorkday ? L(.workdayWorkday) : L(.workdayRestDay))
@@ -21,10 +22,11 @@ struct WorkdaySettingsView: View {
     @State private var testing = false
     @State private var testResult: WorkdayTestResult?
     @State private var testTask: Task<Void, Never>?
-    init(store: PlanStore, close: @escaping () -> Void) {
+    init(store: PlanStore, initialTestFailure: Error? = nil, close: @escaping () -> Void) {
         self.store = store; self.close = close
         _hour = State(initialValue: store.db.preferences.dayStartHour)
         _settings = State(initialValue: store.db.preferences.workday)
+        _testResult = State(initialValue: initialTestFailure.map { .failure($0) })
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -84,7 +86,11 @@ struct WorkdaySettingsView: View {
                             Button(testing ? L(.workdayTesting) : L(.actionTestConfiguration)) { test() }.disabled(testing)
                             if testing { ProgressView().controlSize(.small) }
                         }
-                        if let testResult { Text(testResult.text).font(.caption).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+                        if let testResult {
+                            Text(testResult.text).font(.caption)
+                                .foregroundStyle(testResult.isFailure ? Color.red : Color.secondary)
+                                .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        }
                     } else {
                         Text(L(.weeklySourceDisabledHint))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

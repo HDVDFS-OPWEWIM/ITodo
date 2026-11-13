@@ -99,10 +99,13 @@ enum L10nKey: String, CaseIterable {
     case errorReadOnlyDestination = "error.readOnlyDestination"
     case errorRolloverHour = "error.rolloverHour"
     case errorSave = "error.save"
-    case errorShellExit = "error.shellExit"
+    case errorShellExitCode = "error.shellExitCode"
+    case errorShellExitDetails = "error.shellExitDetails"
     case errorShellLaunch = "error.shellLaunch"
     case errorShellOutputSize = "error.shellOutputSize"
     case errorShellPath = "error.shellPath"
+    case errorShellSignal = "error.shellSignal"
+    case errorShellSignalDetails = "error.shellSignalDetails"
     case errorShellStatus = "error.shellStatus"
     case errorShellTimeout = "error.shellTimeout"
     case errorUnknown = "error.unknown"
@@ -297,8 +300,8 @@ enum L10nKey: String, CaseIterable {
 
     var argumentCount: Int {
         switch self {
-        case .actionAddKind, .appStatusTooltip, .configurationReplaceMessage, .errorConfigurationApply, .errorDatabaseRead, .errorExport, .errorSave, .errorWorkdayTest, .historyCompletedCount, .historySkipCount, .plansDeleteTitle, .plansSelectAccessibility, .plansSelectedSummary, .scheduleMonthlyDays, .scheduleWeeklyDays, .statisticsSkippedOn, .taskAccessibilityComplete, .taskAccessibilityCompleted, .taskAddCount, .taskDueInMany, .taskOverdueMany, .todaySkippedSummary, .workdayAttempt: return 1
-        case .editorRepeatInterval, .errorUnknown, .formatDateValue, .scheduleDueEvery, .todaySummary: return 2
+        case .actionAddKind, .appStatusTooltip, .configurationReplaceMessage, .errorConfigurationApply, .errorDatabaseRead, .errorExport, .errorSave, .errorShellExitCode, .errorShellSignal, .errorWorkdayTest, .historyCompletedCount, .historySkipCount, .plansDeleteTitle, .plansSelectAccessibility, .plansSelectedSummary, .scheduleMonthlyDays, .scheduleWeeklyDays, .statisticsSkippedOn, .taskAccessibilityComplete, .taskAccessibilityCompleted, .taskAddCount, .taskDueInMany, .taskOverdueMany, .todaySkippedSummary, .workdayAttempt: return 1
+        case .editorRepeatInterval, .errorShellExitDetails, .errorShellSignalDetails, .errorUnknown, .formatDateValue, .scheduleDueEvery, .todaySummary: return 2
         case .workdayCurrentDecision: return 3
         default: return 0
         }
@@ -404,10 +407,13 @@ enum GeneratedLocalization {
         .errorReadOnlyDestination: "The destination is read-only. Choose another location.",
         .errorRolloverHour: "Day rollover must be between 00:00 and 06:00.",
         .errorSave: "Could not save this change: {0}",
-        .errorShellExit: "Shell script exited unsuccessfully.",
+        .errorShellExitCode: "Shell script exited with code {0}.",
+        .errorShellExitDetails: "Shell script exited with code {0}.\n{1}",
         .errorShellLaunch: "Unable to launch shell script.",
         .errorShellOutputSize: "Script output exceeds 64 KB.",
         .errorShellPath: "Choose a readable local shell script.",
+        .errorShellSignal: "Shell script was terminated by signal {0}.",
+        .errorShellSignalDetails: "Shell script was terminated by signal {0}.\n{1}",
         .errorShellStatus: "Unable to read shell exit status.",
         .errorShellTimeout: "Shell script timed out.",
         .errorUnknown: "The operation could not be completed ({0}, error code {1}).",
@@ -587,7 +593,7 @@ enum GeneratedLocalization {
         .workdayRollover: "Day rollover time",
         .workdayRolloverHint: "Before this time, the previous plan day continues. Routines, daily skips, and workday sync share this date.",
         .workdayScriptPath: "Absolute script path",
-        .workdayShellHint: "Runs the file using /bin/zsh with date and timezone arguments. IPLAN_DATE and IPLAN_TIME_ZONE are also available. Return only JSON on stdout.",
+        .workdayShellHint: "Runs the file using /bin/zsh with only the planning date as $1 (also available as IPLAN_DATE). IPlan does not pass a time zone; the script handles it. Return only JSON on stdout.",
         .workdayShellSource: "Local shell script",
         .workdaySource: "Source",
         .workdaySourceNeedsConfirmation: "Workday source: On (confirmation required)",
@@ -699,10 +705,13 @@ enum GeneratedLocalization {
         .errorReadOnlyDestination: "保存位置为只读，请选择其他位置。",
         .errorRolloverHour: "每日切换时间应为 00:00 至 06:00。",
         .errorSave: "保存失败，本次修改未生效：{0}",
-        .errorShellExit: "shell 脚本未成功退出。",
+        .errorShellExitCode: "shell 脚本执行失败（退出码 {0}）。",
+        .errorShellExitDetails: "shell 脚本执行失败（退出码 {0}）。\n{1}",
         .errorShellLaunch: "无法启动 shell 脚本。",
         .errorShellOutputSize: "脚本输出超过 64 KB。",
         .errorShellPath: "请选择可读取的本地 shell 脚本文件。",
+        .errorShellSignal: "shell 脚本被信号 {0} 终止。",
+        .errorShellSignalDetails: "shell 脚本被信号 {0} 终止。\n{1}",
         .errorShellStatus: "无法读取 shell 执行状态。",
         .errorShellTimeout: "shell 脚本执行超时。",
         .errorUnknown: "操作未能完成（{0}，错误代码 {1}）。",
@@ -882,7 +891,7 @@ enum GeneratedLocalization {
         .workdayRollover: "每日切换时间",
         .workdayRolloverHint: "切换前仍属于前一天；固定任务、今天放弃及工作日同步使用同一日期。",
         .workdayScriptPath: "脚本绝对路径",
-        .workdayShellHint: "由 /bin/zsh 执行文件，参数为日期、时区；也可读取 IPLAN_DATE、IPLAN_TIME_ZONE。标准输出仅返回 JSON。",
+        .workdayShellHint: "由 /bin/zsh 执行文件，仅通过 $1 传入计划日期（也可读取 IPLAN_DATE）。App 不传时区，由脚本自行处理。标准输出仅返回 JSON。",
         .workdayShellSource: "本地 shell 脚本",
         .workdaySource: "获取方式",
         .workdaySourceNeedsConfirmation: "工作日获取：开启（待手动确认）",

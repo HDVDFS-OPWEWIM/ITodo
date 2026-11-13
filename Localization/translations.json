@@ -485,9 +485,14 @@
     "zh": "保存失败，本次修改未生效：{0}"
   },
   {
-    "key": "error.shellExit",
-    "en": "Shell script exited unsuccessfully.",
-    "zh": "shell 脚本未成功退出。"
+    "key": "error.shellExitCode",
+    "en": "Shell script exited with code {0}.",
+    "zh": "shell 脚本执行失败（退出码 {0}）。"
+  },
+  {
+    "key": "error.shellExitDetails",
+    "en": "Shell script exited with code {0}.\n{1}",
+    "zh": "shell 脚本执行失败（退出码 {0}）。\n{1}"
   },
   {
     "key": "error.shellLaunch",
@@ -503,6 +508,16 @@
     "key": "error.shellPath",
     "en": "Choose a readable local shell script.",
     "zh": "请选择可读取的本地 shell 脚本文件。"
+  },
+  {
+    "key": "error.shellSignal",
+    "en": "Shell script was terminated by signal {0}.",
+    "zh": "shell 脚本被信号 {0} 终止。"
+  },
+  {
+    "key": "error.shellSignalDetails",
+    "en": "Shell script was terminated by signal {0}.\n{1}",
+    "zh": "shell 脚本被信号 {0} 终止。\n{1}"
   },
   {
     "key": "error.shellStatus",
@@ -1401,8 +1416,8 @@
   },
   {
     "key": "workday.shellHint",
-    "en": "Runs the file using /bin/zsh with date and timezone arguments. IPLAN_DATE and IPLAN_TIME_ZONE are also available. Return only JSON on stdout.",
-    "zh": "由 /bin/zsh 执行文件，参数为日期、时区；也可读取 IPLAN_DATE、IPLAN_TIME_ZONE。标准输出仅返回 JSON。"
+    "en": "Runs the file using /bin/zsh with only the planning date as $1 (also available as IPLAN_DATE). IPlan does not pass a time zone; the script handles it. Return only JSON on stdout.",
+    "zh": "由 /bin/zsh 执行文件，仅通过 $1 传入计划日期（也可读取 IPLAN_DATE）。App 不传时区，由脚本自行处理。标准输出仅返回 JSON。"
   },
   {
     "key": "workday.shellSource",

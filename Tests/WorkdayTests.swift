@@ -138,16 +138,41 @@ final class FixtureHTTP: URLProtocol {
         FixtureHTTP.handler = { _ in (200, Data(repeating: 120, count: 65_537)) }
         do { _ = try await WorkdayClient.http(settings, date: day, timeZone: zone, session: session); check(false, "large response") } catch { check(true, "oversized HTTP response rejected") }
         let script = root.appendingPathComponent("work day ; literal.sh")
-        try Data("[[ \"$1\" == \"$IPLAN_DATE\" && -n \"$2\" ]] || exit 9\nprintf '{\"isWorkday\":true}'\n".utf8).write(to: script)
+        try Data("[[ $# == 1 && \"$1\" == \"$IPLAN_DATE\" ]] || exit 9\nprintf '{\"isWorkday\":true}'\n".utf8).write(to: script)
         var shell = settings; shell.source = .shell; shell.scriptPath = script.path
-        check(try await WorkdayClient.shell(shell, date: day, timeZone: zone).isWorkday, "real shell handles literal path and date argument")
+        check(try await WorkdayClient.fetch(shell, date: day, timeZone: zone).isWorkday, "shell receives only the planning-date argument; script controls its own timezone")
         try Data("exit 7\n".utf8).write(to: script)
-        do { _ = try await WorkdayClient.shell(shell, date: day, timeZone: zone); check(false, "nonzero shell") } catch { check(true, "shell nonzero exit rejected") }
+        do { _ = try await WorkdayClient.shell(shell, date: day); check(false, "nonzero shell") }
+        catch DataIssue.shellExit(let code, let details) {
+            check(code == 7 && details.isEmpty, "real exit code is preserved without inventing stderr")
+        }
+        let diagnostic = "error: unrecognized arguments: Asia/Shanghai"
+        try Data("printf '\(diagnostic)\\n' >&2\nexit 2\n".utf8).write(to: script)
+        do { _ = try await WorkdayClient.shell(shell, date: day); check(false, "stderr failure") }
+        catch let issue as DataIssue {
+            guard case .shellExit(let code, let details) = issue else { throw issue }
+            check(code == 2 && details == diagnostic, "argument-parser diagnostic is returned with exit code")
+            Localization.language = .en
+            check(issue.errorDescription == L(.errorShellExitDetails, 2, diagnostic), "shell diagnostic has English application context")
+            Localization.language = .zh
+            check(issue.errorDescription == L(.errorShellExitDetails, 2, diagnostic), "shell diagnostic follows current language and preserves script stderr")
+        }
+        try Data("printf '{\"isWorkday\":true}'\nprintf 'warning' >&2\n".utf8).write(to: script)
+        check(try await WorkdayClient.shell(shell, date: day).isWorkday, "stderr warnings do not fail a successful JSON result")
+        try Data("printf '\(String(repeating: "x", count: 4200))' >&2\nexit 2\n".utf8).write(to: script)
+        do { _ = try await WorkdayClient.shell(shell, date: day); check(false, "long diagnostic") }
+        catch DataIssue.shellExit(_, let details) { check(details.count == 4097 && details.hasSuffix("…"), "displayed diagnostics are bounded") }
+        try Data("/usr/bin/head -c 65537 /dev/zero >&2\nexit 2\n".utf8).write(to: script)
+        do { _ = try await WorkdayClient.shell(shell, date: day); check(false, "oversized failing output") }
+        catch DataIssue.invalid(let key) { check(key == .errorShellOutputSize, "output limit applies before decoding failed-process stderr") }
+        try Data("kill -KILL $$\n".utf8).write(to: script)
+        do { _ = try await WorkdayClient.shell(shell, date: day); check(false, "signalled shell") }
+        catch DataIssue.shellSignal(let signal, _) { check(signal == 9, "signal termination is distinguished from a normal exit") }
         try Data("sleep 10\n".utf8).write(to: script)
         let started = ProcessInfo.processInfo.systemUptime
-        do { _ = try await WorkdayClient.shell(shell, date: day, timeZone: zone, timeout: 0.15); check(false, "script timeout") } catch { check(ProcessInfo.processInfo.systemUptime - started < 2, "real shell timeout terminates process group promptly") }
+        do { _ = try await WorkdayClient.shell(shell, date: day, timeout: 0.15); check(false, "script timeout") } catch { check(ProcessInfo.processInfo.systemUptime - started < 2, "real shell timeout terminates process group promptly") }
         let activeShell = shell
-        let running = Task { try await WorkdayClient.shell(activeShell, date: day, timeZone: zone) }
+        let running = Task { try await WorkdayClient.shell(activeShell, date: day) }
         try await Task.sleep(nanoseconds: 100_000_000)
         let shutdownStart = ProcessInfo.processInfo.systemUptime
         WorkdayClient.cancelAllScripts()
