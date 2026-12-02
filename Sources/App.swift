@@ -116,7 +116,10 @@ import SwiftUI
         case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
         }
     }
-    @objc func wake() { store.refresh() }
+    @objc nonisolated func wake() {
+        // Selector notifications can arrive on the posting thread, including at midnight.
+        Task { @MainActor [weak self] in self?.store.refresh() }
+    }
     @objc func sheetWillBegin(_ notification: Notification) {
         // A sheet may open while another app owns keyboard focus.
         let parent = notification.object as? NSWindow
@@ -289,8 +292,13 @@ import SwiftUI
         }
         _ = captureView(source.contentView!, to: URL(fileURLWithPath: path))
         endSheets()
-        if CommandLine.arguments.contains("--ui-checks") { verifyDesktop(path: path) }
-        NSApp.terminate(nil)
+        if CommandLine.arguments.contains("--ui-checks") {
+            Task {
+                let refreshed = await verifyBackgroundDayChange()
+                verifyDesktop(path: path, dayChangeRefreshed: refreshed)
+                NSApp.terminate(nil)
+            }
+        } else { NSApp.terminate(nil) }
     }
     func captureView(_ view: NSView, to url: URL) -> Bool {
         guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
@@ -306,13 +314,32 @@ import SwiftUI
             }
         }
     }
-    func verifyDesktop(path: String) {
+    private func verifyBackgroundDayChange() async -> Bool {
+        let syncMenus = store.onChange
+        var refreshed = false
+        store.onChange = {
+            dispatchPrecondition(condition: .onQueue(.main))
+            syncMenus?()
+            refreshed = true
+        }
+        DispatchQueue.global().async {
+            NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
+        }
+        let refreshDeadline = Date().addingTimeInterval(3)
+        while !refreshed && Date() < refreshDeadline {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        store.onChange = syncMenus
+        return refreshed
+    }
+    func verifyDesktop(path: String, dayChangeRefreshed: Bool) {
         var checks: [String] = []
         func check(_ condition: Bool, _ label: String) {
             guard condition else { fputs("FAIL: \(label)\n", stderr); exit(1) }
             checks.append(label)
         }
         let original = store.db
+        check(dayChangeRefreshed, "background calendar day notification refreshes menus on main")
         check(statusItem.button?.title == " \(store.pending.count)", "status count synchronized")
         let menu = makeStatusMenu()
         let configuration = menu.items.first { $0.title == L(.menuConfiguration) }?.submenu
