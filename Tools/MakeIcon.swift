@@ -21,11 +21,6 @@ for (index, y) in [650.0, 510.0, 370.0].enumerated() {
     NSBezierPath(roundedRect: NSRect(x: 411, y: y - 10, width: index == 1 ? 230 : 185, height: 22), xRadius: 11, yRadius: 11).fill()
 }
 image.unlockFocus()
-var iconChunks = Data()
-func bigEndian(_ number: Int) -> Data {
-    var value = UInt32(number).bigEndian
-    return withUnsafeBytes(of: &value) { Data($0) }
-}
 for size in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
         let pixels = size * scale
@@ -36,12 +31,6 @@ for size in [16, 32, 128, 256, 512] {
         let name = "icon_\(size)x\(size)" + (scale == 2 ? "@2x" : "") + ".png"
         let png = bitmap.representation(using: .png, properties: [:])!
         try png.write(to: set.appendingPathComponent(name))
-        let types = [16: "icp4", 32: "icp5", 64: "icp6", 128: "ic07", 256: "ic08", 512: "ic09", 1024: "ic10"]
-        if scale == 1 || pixels == 64 || pixels == 1024 {
-            iconChunks.append(Data(types[pixels]!.utf8)); iconChunks.append(bigEndian(png.count + 8)); iconChunks.append(png)
-        }
         if pixels == 1024 { try png.write(to: root.appendingPathComponent("icon-preview.png")) }
     }
 }
-var icon = Data("icns".utf8); icon.append(bigEndian(iconChunks.count + 8)); icon.append(iconChunks)
-try icon.write(to: root.appendingPathComponent("IPlan.icns"))

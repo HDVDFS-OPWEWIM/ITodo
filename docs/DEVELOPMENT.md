@@ -50,7 +50,7 @@ All command files are executable and can also be invoked with `/bin/zsh`. Each r
 | `Tools/LocalizationCatalog.swift` | Translation-table validation and deterministic JSON/Swift generation. |
 | `Tools/GenerateLocalization.swift` | Generate, check, or import the local translation table. |
 | `Tools/Fixtures.swift` | Isolated sample database generation; optional `--english` sample titles and notes. Never called on ordinary app launch. |
-| `Tools/MakeIcon.swift` | Code-drawn icon, `.icns`, iconset images, and preview generation. |
+| `Tools/MakeIcon.swift` | Draws the iconset images and preview. The command packages the iconset with macOS `iconutil`. |
 
 The data flow is `views / menu actions → PlanStore → DiskStore`; `Planner` derives today's occurrences from saved plans, entries, preferences, and the confirmed workday decision. `AppDelegate` manages native windows and refresh events. Configuration exports and completion reports have separate formats and purposes.
 
