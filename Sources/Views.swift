@@ -15,11 +15,12 @@ struct EditorItem: Identifiable { var plan: Plan; var id: UUID { plan.id } }
 
 struct RootView: View {
     @ObservedObject var store: PlanStore
+    @ObservedObject var windowNavigation: WindowNavigation
     var compact = false
     var showSettings: (() -> Void)?
     var showMain: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var page = Page.today
+    private var page: Page { windowNavigation.mainPage }
     @State private var editor: EditorItem?
     @State private var statisticsPlan: Plan?
     @State private var deletionIDs: Set<UUID> = []
@@ -27,10 +28,10 @@ struct RootView: View {
     @State private var selectedIDs: Set<UUID> = []
     @State private var search = ""
     @State private var filter: PlanKind?
-    init(store: PlanStore, compact: Bool = false, initialPage: Page = .today, initialEditor: Plan? = nil, initialStatistics: Plan? = nil, initialFilter: PlanKind? = nil, initialSelecting: Bool = false, showSettings: (() -> Void)? = nil, showMain: @escaping () -> Void) {
+    init(store: PlanStore, windowNavigation: WindowNavigation, compact: Bool = false, initialEditor: Plan? = nil, initialStatistics: Plan? = nil, initialFilter: PlanKind? = nil, initialSelecting: Bool = false, showSettings: (() -> Void)? = nil, showMain: @escaping () -> Void) {
         self.store = store; self.compact = compact; self.showMain = showMain
+        self.windowNavigation = windowNavigation
         self.showSettings = showSettings
-        _page = State(initialValue: initialPage)
         _filter = State(initialValue: initialFilter)
         _selecting = State(initialValue: initialSelecting)
         _selectedIDs = State(initialValue: initialSelecting ? Set(store.db.plans.prefix(2).map(\.id)) : [])
@@ -95,7 +96,13 @@ struct RootView: View {
             } else if let showSettings {
                 Button(action: showSettings) {
                     Label(L(.settingsTitle), systemImage: "gearshape")
-                }.help(L(.actionOpenSettings))
+                        .font(.system(size: 13, weight: .semibold))
+                        .fixedSize().padding(.horizontal, 14).frame(height: 36)
+                        .foregroundStyle(.primary)
+                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
+                        .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(Color.primary.opacity(0.10)) }
+                        .contentShape(RoundedRectangle(cornerRadius: 9))
+                }.buttonStyle(.plain).help(L(.actionOpenSettings))
             }
             HStack(spacing: 0) {
                 Button { create(newTaskKind) } label: {
@@ -123,7 +130,7 @@ struct RootView: View {
     }
     private var navigation: some View {
         HStack {
-            Picker(L(.navigationView), selection: $page) { ForEach(Page.allCases, id: \.self) { Text($0.title).tag($0) } }
+            Picker(L(.navigationView), selection: $windowNavigation.mainPage) { ForEach(Page.allCases, id: \.self) { Text($0.title).tag($0) } }
                 .labelsHidden().pickerStyle(.segmented).frame(width: 310)
             Spacer()
             Text(L(.appTagline)).font(.caption).foregroundStyle(.secondary)
@@ -212,7 +219,7 @@ struct RootView: View {
                             Image(systemName: plan.kind.symbol).foregroundStyle(plan.kind.color).frame(width: 32)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(plan.title).fontWeight(.medium)
-                                let priority = plan.kind == .fixed ? " · \(plan.routinePriority.rawValue)" : ""
+                                let priority = plan.kind == .todo ? " · \(plan.effectiveTodoPriority.rawValue)" : ""
                                 Text(plan.kind.title + priority + " · " + plan.ruleText).font(.caption).foregroundStyle(.secondary)
                                 if plan.kind == .deadline { Text(L(.taskFirstDuePrefix) + displayDate(plan.start)).font(.caption).foregroundStyle(.secondary) }
                                 if plan.kind == .todo, let due = plan.due { Text(L(.taskDuePrefix) + displayDate(due)).font(.caption).foregroundStyle(.secondary) }
@@ -351,7 +358,7 @@ struct TaskRow: View {
                     .strikethrough(item.isComplete || skipped).foregroundStyle(primaryInk)
                 HStack(spacing: 5) {
                     Circle().fill(accentInk).frame(width: 5, height: 5)
-                    let priority = item.plan.kind == .fixed ? "\(item.plan.routinePriority.rawValue) · " : ""
+                    let priority = item.plan.kind == .todo ? "\(item.plan.effectiveTodoPriority.rawValue) · " : ""
                     Text(priority + subtitle).font(.system(size: 11)).foregroundStyle(urgent ? item.plan.kind.color : secondaryInk)
                 }
                 if (!compact || store.db.preferences.showPanelNotes) && !item.plan.note.isEmpty {
@@ -432,10 +439,12 @@ struct PlanEditor: View {
                 TextField(L(.editorTitlePlaceholder), text: $draft.title).textFieldStyle(.roundedBorder)
             }
             TextField(L(.editorNotePlaceholder), text: $draft.note).textFieldStyle(.roundedBorder)
-            if draft.kind == .fixed {
-                Picker(L(.editorRoutinePriority), selection: $draft.routinePriority) {
-                    ForEach(RoutinePriority.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            if draft.kind == .todo {
+                Picker(L(.editorTodoPriority), selection: $draft.effectiveTodoPriority) {
+                    ForEach(TodoPriority.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }.pickerStyle(.segmented)
+            }
+            if draft.kind == .fixed {
                 Picker(L(.editorFrequency), selection: $draft.rhythm) {
                     ForEach(availableRhythms, id: \.self) { rhythm in Text(rhythm.title).tag(rhythm) }
                 }.pickerStyle(.segmented)
@@ -543,6 +552,7 @@ struct PlanEditor: View {
                 Spacer(); Button(L(.actionCancel)) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(L(.actionSavePlan)) {
                     draft.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if draft.kind != .todo { draft.todoPriority = nil }
                     guard availableRhythms.contains(draft.rhythm) else { validation = .invalid(.validationDeadlineRhythm); return }
                     if let key = draft.validationKey { validation = .invalid(key); return }
                     let before = store.db; store.upsert(draft)

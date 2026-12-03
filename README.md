@@ -84,7 +84,7 @@ Pending tasks are ordered as follows:
 4. Yellow general tasks, including those with an optional due date.
 5. Future recurring red tasks.
 
-Due tasks at the top receive stronger date emphasis. Skipped and completed items move below pending work and become less prominent. Within each state, blue routines sort by P0, P1, then P2. New and existing routines default to P2 and follow the usual order for tasks of equal priority. An optional date on a yellow task does not promote it to red-task priority.
+Due tasks at the top receive stronger date emphasis. Skipped and completed items move below pending work and become less prominent. Within each state, yellow general tasks sort by P0, P1, then P2. New and existing general tasks default to P2. Tasks of equal priority keep their usual order. An optional date on a yellow task does not promote it to red-task priority.
 
 ## How it compares
 
@@ -101,7 +101,7 @@ These are workflow comparisons based on the linked official guides, not an exhau
 
 ### Choose when today ends
 
-Click **Settings** in the main window or choose **IPlan → Settings…** (**⌘,**). Open the **Workday** tab. The **Day rollover and workday settings…** menu item opens that tab directly.
+Click **Settings** in the main window or choose **IPlan → Settings…** (**⌘,**). Open the **Custom Workday** tab. The **Day rollover and workday settings…** menu item opens that tab directly.
 
 The default is **00:00**. Choose any whole hour through **06:00**. With **03:00**, November 5 at 02:59 still belongs to the November 4 plan; the next plan starts at 03:00. Routines, daily skips, due status, and workday queries share this planning date. Completion reports use actual completion timestamps.
 
@@ -118,7 +118,7 @@ Both return JSON with a boolean:
 {"isWorkday": true}
 ```
 
-`false` means a rest day. An optional `date` must match the requested planning date. HTTP must return 2xx; shell must exit with code 0 and print the JSON to stdout. Use **Test configuration** before saving. Failures appear in red; a failed script shows its exit code or termination signal and stderr so you can identify the cause.
+`false` means a rest day. An optional `date` must match the requested planning date. HTTP must return 2xx; shell must exit with code 0 and print the JSON to stdout. Use **Run configuration test** before saving. Failures appear in red; a failed script shows its exit code or termination signal and stderr so you can identify the cause.
 
 For a weekly routine, choose **Workdays (custom)** to follow that decision, or choose an **AB Week** option for alternating working Saturdays. Ordinary selected-weekday routines keep their own schedule.
 
@@ -130,8 +130,8 @@ Data is stored in `~/Library/Application Support/IPlan/plans.json`. Each success
 
 | Action | Where to find it | What it does |
 | --- | --- | --- |
-| Export or transfer plan definitions | Menu bar / Dock / IPlan menu → **Configuration** | **Export configuration…** saves a JSON file of plan definitions. **Use external configuration…** replaces definitions after confirmation, retaining local records and preferences. It is not a full history backup. |
-| Export completed work | **Menu bar right-click only** → **Export completion statistics** | Choose this month, last month, this quarter, last quarter, this half-year, or this year. Exports JSON with completion records and summaries by task, type, and day. |
+| Export or transfer plan definitions | **Settings → General → Configuration** | **Export configuration…** saves a JSON file of plan definitions. **Import configuration…** replaces definitions after confirmation, retaining local records and preferences. It is not a full history backup. |
+| Export completed work | **Settings → General → Statistics**, or right-click the menu bar icon | Choose this month, last month, this quarter, last quarter, this half-year, or this year. Exports JSON with completion records and summaries by task, type, and day. |
 | Clear completed-work logs | **Dock right-click only** → **Clear completion logs…** | After confirmation, removes completion history and past completion statistics. Completed tasks stay completed; plans, unfinished progress, and skip records remain. Previously exported files remain untouched. |
 
 Export a completion report and give it to an LLM yourself to ask, for example: “Which routines did I complete consistently, and what should I adjust next month?” **IPlan does not call an LLM or upload the report.**

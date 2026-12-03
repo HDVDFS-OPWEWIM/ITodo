@@ -67,13 +67,13 @@ enum L10nKey: String, CaseIterable {
     case editorRepeatInterval = "editor.repeatInterval"
     case editorRepeatOptional = "editor.repeatOptional"
     case editorRoutineHint = "editor.routineHint"
-    case editorRoutinePriority = "editor.routinePriority"
     case editorScheduleChangeHint = "editor.scheduleChangeHint"
     case editorSetDueDate = "editor.setDueDate"
     case editorStartDate = "editor.startDate"
     case editorTitle = "editor.title"
     case editorTitlePlaceholder = "editor.titlePlaceholder"
     case editorTodoHint = "editor.todoHint"
+    case editorTodoPriority = "editor.todoPriority"
     case editorType = "editor.type"
     case errorCancelled = "error.cancelled"
     case errorConfigurationApply = "error.configurationApply"
@@ -188,9 +188,13 @@ enum L10nKey: String, CaseIterable {
     case scheduleMonthlyDays = "schedule.monthlyDays"
     case scheduleOnce = "schedule.once"
     case scheduleWeeklyDays = "schedule.weeklyDays"
+    case settingsDone = "settings.done"
     case settingsGeneral = "settings.general"
+    case settingsImportConfiguration = "settings.importConfiguration"
     case settingsKeepPanelOnTop = "settings.keepPanelOnTop"
-    case settingsQuickList = "settings.quickList"
+    case settingsQuickWindow = "settings.quickWindow"
+    case settingsShowPanelNotes = "settings.showPanelNotes"
+    case settingsStatistics = "settings.statistics"
     case settingsTitle = "settings.title"
     case settingsWorkday = "settings.workday"
     case statisticsCountingHint = "statistics.countingHint"
@@ -304,6 +308,7 @@ enum L10nKey: String, CaseIterable {
     case workdaySourceSyncing = "workday.sourceSyncing"
     case workdayTesting = "workday.testing"
     case workdayTitle = "workday.title"
+    case workdayUnsavedHint = "workday.unsavedHint"
     case workdayWorkday = "workday.workday"
 
     var argumentCount: Int {
@@ -350,7 +355,7 @@ enum GeneratedLocalization {
         .actionSaveSettings: "Save settings",
         .actionSelectAll: "Select all",
         .actionSkipToday: "Skip today",
-        .actionTestConfiguration: "Test configuration",
+        .actionTestConfiguration: "Run configuration test",
         .actionUndo: "Undo",
         .actionUseConfiguration: "Use external configuration",
         .actionViewStatistics: "View task statistics",
@@ -383,13 +388,13 @@ enum GeneratedLocalization {
         .editorRepeatInterval: "Every {0} {1}",
         .editorRepeatOptional: "Repeat (optional)",
         .editorRoutineHint: "Shown only on scheduled days. Unfinished routines do not carry over. Right-click to skip today.",
-        .editorRoutinePriority: "Priority",
         .editorScheduleChangeHint: "Schedule changes affect future lists. Saved completion records are retained.",
         .editorSetDueDate: "Set a due date",
         .editorStartDate: "Start date",
         .editorTitle: "What would you like to do?",
         .editorTitlePlaceholder: "For example: learn 15 words",
         .editorTodoHint: "A general task stays on your list until completed. The due date is optional.",
+        .editorTodoPriority: "Priority",
         .editorType: "Type",
         .errorCancelled: "The operation was cancelled.",
         .errorConfigurationApply: "Could not apply configuration: {0}",
@@ -504,11 +509,15 @@ enum GeneratedLocalization {
         .scheduleMonthlyDays: "Monthly · {0}",
         .scheduleOnce: "One due date · No repeat",
         .scheduleWeeklyDays: "Weekly · {0}",
+        .settingsDone: "Done",
         .settingsGeneral: "General",
-        .settingsKeepPanelOnTop: "Keep the Quick List on top",
-        .settingsQuickList: "Quick List",
+        .settingsImportConfiguration: "Import configuration…",
+        .settingsKeepPanelOnTop: "Keep the Quick Window in front when open",
+        .settingsQuickWindow: "Quick Window",
+        .settingsShowPanelNotes: "Show notes in the Quick Window",
+        .settingsStatistics: "Statistics",
         .settingsTitle: "Settings",
-        .settingsWorkday: "Workday",
+        .settingsWorkday: "Custom Workday",
         .statisticsCountingHint: "Statistics use actual completion times. Only the last skip in each due-task cycle is retained. Untouched dates do not create records.",
         .statisticsEmpty: "No records yet. Complete a task to see it here.",
         .statisticsLastSevenDays: "Last 7 days · Completions",
@@ -606,7 +615,7 @@ enum GeneratedLocalization {
         .workdayResponseHint: "Return isWorkday: true for a workday, false for a rest day. The date field is optional; if provided, it must match the request.",
         .workdayRestDay: "Rest day",
         .workdayRetryHint: "Up to 8 seconds per attempt, 3 attempts in total. If all fail, both windows wait for your workday confirmation.",
-        .workdayRollover: "Day rollover time",
+        .workdayRollover: "Daily due date rollover",
         .workdayRolloverHint: "Before this time, the previous plan day continues. Routines, daily skips, and workday sync share this date.",
         .workdayScriptPath: "Absolute script path",
         .workdayShellHint: "Runs the file using /bin/zsh with only the planning date as $1 (also available as IPLAN_DATE). IPlan does not pass a time zone; the script handles it. Return only JSON on stdout.",
@@ -620,6 +629,7 @@ enum GeneratedLocalization {
         .workdaySourceSyncing: "Workday source: On (syncing)",
         .workdayTesting: "Testing…",
         .workdayTitle: "Day rollover and workdays",
+        .workdayUnsavedHint: "Save these changes before closing Settings.",
         .workdayWorkday: "Workday",
     ]
 
@@ -656,7 +666,7 @@ enum GeneratedLocalization {
         .actionSaveSettings: "保存设置",
         .actionSelectAll: "全选",
         .actionSkipToday: "今天放弃",
-        .actionTestConfiguration: "测试当前配置",
+        .actionTestConfiguration: "发起配置测试",
         .actionUndo: "撤销",
         .actionUseConfiguration: "使用外部配置",
         .actionViewStatistics: "查看此计划统计",
@@ -689,13 +699,13 @@ enum GeneratedLocalization {
         .editorRepeatInterval: "每 {0} {1}",
         .editorRepeatOptional: "重复（可选）",
         .editorRoutineHint: "只在指定日期出现；今天未完成不会积压到明天。右键可标记今天放弃。",
-        .editorRoutinePriority: "优先级",
         .editorScheduleChangeHint: "修改重复规则会影响后续清单；已保存的完成记录保留。",
         .editorSetDueDate: "设置到期日期",
         .editorStartDate: "开始日期",
         .editorTitle: "想做什么",
         .editorTitlePlaceholder: "例如：学习 15 个单词",
         .editorTodoHint: "普通待办，未完成会一直保留。到期日期可选，不设置就没有截止限制。",
+        .editorTodoPriority: "优先级",
         .editorType: "类型",
         .errorCancelled: "操作已取消。",
         .errorConfigurationApply: "使用配置失败：{0}",
@@ -810,11 +820,15 @@ enum GeneratedLocalization {
         .scheduleMonthlyDays: "每月 {0} 日",
         .scheduleOnce: "到期一次 · 不重复",
         .scheduleWeeklyDays: "每周{0}",
+        .settingsDone: "确定",
         .settingsGeneral: "通用",
-        .settingsKeepPanelOnTop: "将快捷列表置顶",
-        .settingsQuickList: "快捷列表",
+        .settingsImportConfiguration: "导入配置…",
+        .settingsKeepPanelOnTop: "打开快捷窗口在窗口前排置顶",
+        .settingsQuickWindow: "快捷窗口",
+        .settingsShowPanelNotes: "快捷窗口显示备注内容",
+        .settingsStatistics: "统计",
         .settingsTitle: "设置",
-        .settingsWorkday: "工作日",
+        .settingsWorkday: "自定义工作日",
         .statisticsCountingHint: "按实际完成时间统计；到期任务同一周期多次放弃仅保留最后一次。未操作的日期不生成记录。",
         .statisticsEmpty: "还没有记录，完成第一次计划后就能在这里查看。",
         .statisticsLastSevenDays: "近 7 天 · 完成次数",
@@ -912,7 +926,7 @@ enum GeneratedLocalization {
         .workdayResponseHint: "只需返回 isWorkday：true 为工作日，false 为休息日。date 可省略，提供时须与请求日期一致。",
         .workdayRestDay: "休息日",
         .workdayRetryHint: "每次最多 8 秒，共尝试 3 次；失败后两个窗口均需手动确认当日工作状态。",
-        .workdayRollover: "每日切换时间",
+        .workdayRollover: "每日到期时间更新点",
         .workdayRolloverHint: "切换前仍属于前一天；固定任务、今天放弃及工作日同步使用同一日期。",
         .workdayScriptPath: "脚本绝对路径",
         .workdayShellHint: "由 /bin/zsh 执行文件，仅通过 $1 传入计划日期（也可读取 IPLAN_DATE）。App 不传时区，由脚本自行处理。标准输出仅返回 JSON。",
@@ -926,6 +940,7 @@ enum GeneratedLocalization {
         .workdaySourceSyncing: "工作日获取：开启（同步中）",
         .workdayTesting: "测试中…",
         .workdayTitle: "每日切换与工作日",
+        .workdayUnsavedHint: "关闭设置前请保存更改。",
         .workdayWorkday: "工作日",
     ]
 

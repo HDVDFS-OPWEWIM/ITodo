@@ -42,7 +42,7 @@ The due day remains available throughout its planning day; it becomes overdue on
 
 ### Ordering and actions
 
-Pending items come first, followed by skipped items, then completed items. Within each state the order is: due/overdue red tasks, blue routines, future one-time red tasks, yellow general tasks, future recurring red tasks. Blue routines within the same state sort by P0, P1, then P2. An absent priority defaults to P2. Within the same category and priority, dates sort earlier first, followed by titles and stable identifiers.
+Pending items come first, followed by skipped items, then completed items. Within each state the order is: due/overdue red tasks, blue routines, future one-time red tasks, yellow general tasks, future recurring red tasks. Yellow general tasks within the same state sort by P0, P1, then P2. An absent priority defaults to P2. Priority values from the earlier routine-only feature are ignored. Within the same category and priority, dates sort earlier first, followed by titles and stable identifiers.
 
 Clicking a circle completes an item. Completed circles are read-only; **Reactivate** explicitly resets progress and invalidates the original completion and its statistics. A historical routine record still belongs to its original scheduled date; reopening it does not move it into today.
 
@@ -61,7 +61,7 @@ Custom workday sources are optional and off by default. Once enabled, a source r
 - Return `{"isWorkday":true}` or `{"isWorkday":false}`. `isWorkday` must be a JSON boolean, not a number or string. An optional `date` must match the requested `YYYY-MM-DD` planning date. An optional `reason` can describe the decision.
 - HTTP must return 2xx. Shell must exit 0 with the JSON on stdout; the exit code itself is not a workday/rest-day signal. Convert a differently shaped API response in your own script if needed. An obsolete `override` field is ignored.
 - Each attempt has an 8-second limit, with three attempts and 1- then 2-second retry delays. HTTP responses and shell output are limited to 64 KB. Cancellation, timeout, and app shutdown terminate tracked shell process groups, including children.
-- **Test configuration** runs one test without setting today's decision. It executes the configured request or script. Failures appear in red and can be selected and copied. Failed scripts report their exit code or termination signal, followed by stderr when available (up to 4,096 characters, with an ellipsis if truncated). App messages follow the selected interface language; script diagnostics retain their original text. Stderr alone does not fail a script that exits 0 and returns valid JSON on stdout.
+- **Run configuration test** runs one test without setting today's decision. It executes the configured request or script. Failures appear in red and can be selected and copied. Failed scripts report their exit code or termination signal, followed by stderr when available (up to 4,096 characters, with an ellipsis if truncated). App messages follow the selected interface language; script diagnostics retain their original text. Stderr alone does not fail a script that exits 0 and returns valid JSON on stdout.
 
 If all attempts fail, both windows show a confirmation overlay. Choose workday or rest day to release the list. The manual decision is saved until this planning day ends, including across restarts. Background failure does not open a window on its own. Use **Refresh today's workday status** to query again.
 
@@ -88,7 +88,7 @@ Left-click the menu bar icon to toggle the mini panel. Right-click it for the ap
 
 Pin keeps the mini panel visible and floating above other windows. Unpin restores auto-dismiss on outside clicks and app switching. Closing the main window hides it and leaves the menu bar process running. Use **Open main window** or reopen from the Dock to restore it; **⌘Q** quits completely.
 
-Open Settings from the main window, the IPlan application menu, or with **⌘,**. General controls language and appearance. Quick List controls pinning and note visibility. Workday controls day rollover and the workday source. Language, appearance, and configuration shortcuts are available in the menu bar, Dock, and IPlan application menus, along with a shortcut directly to Workday. Completion report export is in the menu bar right-click menu only. Completion-log cleanup is in the Dock right-click menu only.
+Open Settings from the main window, the IPlan application menu, or with **⌘,**. General controls language and appearance, imports and exports plan configuration, and opens or exports completion statistics. Quick Window controls pinning and note visibility. Custom Workday controls day rollover and the workday source. Save workday changes in that tab, then use Done to close Settings. Language, appearance, and configuration shortcuts are available in the menu bar, Dock, and IPlan application menus, along with a shortcut directly to Workday. The menu bar right-click menu also exports completion reports. Completion-log cleanup is in the Dock right-click menu only.
 
 English and Chinese apply to interface text, forms, dates, and native menus immediately. Task titles and notes remain user input. Language, appearance, and Pin preferences persist locally and are not transferred with plan configurations.
 

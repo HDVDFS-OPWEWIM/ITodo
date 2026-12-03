@@ -9,7 +9,7 @@ import SwiftUI
     var timer: Timer?
     var dayTimer: Timer?
     var settingsWindow: NSWindow?
-    let settingsNavigation = SettingsNavigation()
+    let navigation = WindowNavigation()
     var monitor: Any?
     func applicationDidFinishLaunching(_ notification: Notification) {
         if !CommandLine.arguments.contains("--isolated") {
@@ -39,7 +39,7 @@ import SwiftUI
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 710), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = L(.appWindowTitle); window.isReleasedWhenClosed = false; window.delegate = self
         window.minSize = NSSize(width: 740, height: 640); window.center()
-        let initialPage: Page = smoke && ["plans", "plans-batch"].contains(preview) ? .plans : smoke && ["stats", "stats-cleared"].contains(preview) ? .stats : .today
+        navigation.mainPage = smoke && ["plans", "plans-batch"].contains(preview) ? .plans : smoke && ["stats", "stats-cleared"].contains(preview) ? .stats : .today
         var initialEditor: Plan?
         if smoke && preview.hasPrefix("editor") {
             var draft = Plan(title: L(.sampleLearnWords), rhythm: .weekly, weekdays: [3, 5])
@@ -53,7 +53,7 @@ import SwiftUI
             initialEditor = draft
         }
         window.contentView = NSHostingView(rootView: RootView(
-            store: store, initialPage: initialPage, initialEditor: initialEditor,
+            store: store, windowNavigation: navigation, initialEditor: initialEditor,
             initialStatistics: smoke && preview == "plan-stats" ? store.db.plans.first : nil,
             initialFilter: smoke && preview == "todos" ? .todo : nil, initialSelecting: smoke && preview == "plans-batch",
             showSettings: { [weak self] in self?.showSettings() }, showMain: { [weak self] in self?.showMain() }
@@ -62,7 +62,7 @@ import SwiftUI
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 390, height: 570), styleMask: [.titled, .closable, .resizable, .utilityWindow], backing: .buffered, defer: false)
         panel.title = L(.tabsToday); panel.isReleasedWhenClosed = false; panel.hidesOnDeactivate = false
         panel.minSize = NSSize(width: 380, height: 520); panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentView = NSHostingView(rootView: RootView(store: store, compact: true, showMain: { [weak self] in self?.showMain() }))
+        panel.contentView = NSHostingView(rootView: RootView(store: store, windowNavigation: navigation, compact: true, showMain: { [weak self] in self?.showMain() }))
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.target = self; statusItem.button?.action = #selector(statusClicked(_:))
         statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -109,16 +109,18 @@ import SwiftUI
     @objc func showSettings() { presentSettings() }
     @objc func showWorkdaySettings() { presentSettings(tab: .workday) }
     private func presentSettings(tab: SettingsTab? = nil) {
-        if let tab { settingsNavigation.tab = tab }
+        if let tab { navigation.settingsTab = tab }
         if settingsWindow?.isVisible != true {
-            if tab == nil { settingsNavigation.tab = .general }
+            if tab == nil { navigation.settingsTab = .general }
             let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 690),
                                     styleMask: [.titled, .closable], backing: .buffered, defer: false)
             settings.title = L(.settingsTitle)
             settings.isReleasedWhenClosed = false
             settings.delegate = self
             settings.contentView = NSHostingView(rootView: AppSettingsView(
-                store: store, navigation: settingsNavigation, close: { [weak settings] in settings?.performClose(nil) }
+                store: store, navigation: navigation,
+                showHistory: { [weak self] in self?.showHistoryFromSettings() },
+                close: { [weak settings] in settings?.performClose(nil) }
             ))
             settings.center()
             settingsWindow = settings
@@ -126,6 +128,11 @@ import SwiftUI
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+    private func showHistoryFromSettings() {
+        settingsWindow?.performClose(nil)
+        navigation.mainPage = .stats
+        showMain()
     }
     @objc func retryWorkday() { store.refresh(); store.reconcileWorkday(force: true) }
     func applyTheme() {
@@ -400,10 +407,10 @@ import SwiftUI
         check(appSettings?.title == L(.menuSettings), "application menu offers settings with Command comma")
         check(appMenu.items.contains { $0.title == L(.menuConfiguration) }, "configuration is accessible in application menu")
         check(appSettings.map { NSApp.sendAction(#selector(showSettings), to: $0.target, from: $0) } == true
-            && settingsWindow?.isVisible == true && settingsNavigation.tab == .general, "application menu opens general settings")
+            && settingsWindow?.isVisible == true && navigation.settingsTab == .general, "application menu opens general settings")
         let openedSettings = settingsWindow
         check(NSApp.sendAction(statusSettings!.action!, to: statusSettings!.target, from: statusSettings), "status settings action dispatch")
-        check(settingsWindow === openedSettings && settingsNavigation.tab == .workday, "workday shortcut selects its tab in the open settings window")
+        check(settingsWindow === openedSettings && navigation.settingsTab == .workday, "workday shortcut selects its tab in the open settings window")
         settingsWindow?.performClose(nil)
         check(settingsWindow?.isVisible == false && window.isVisible, "closing settings retains main window")
         store.preferences { $0.dayStartHour = 3 }
@@ -500,7 +507,7 @@ import SwiftUI
         }
         formWindow.orderOut(nil)
         store.preferences { $0.workday.enabled = true; $0.workday.url = "" }
-        let settingsView = NSHostingView(rootView: WorkdaySettingsView(store: store, close: {}))
+        let settingsView = NSHostingView(rootView: WorkdaySettingsView(store: store, draft: WorkdaySettingsDraft(store: store)))
         formWindow.contentView = settingsView; formWindow.makeKeyAndOrderFront(nil)
         for language in [AppLanguage.en, .zh] {
             store.preferences { $0.language = language }; settleViews(); settingsView.layoutSubtreeIfNeeded()
@@ -516,7 +523,7 @@ import SwiftUI
         formWindow.orderOut(nil)
         store.preferences { $0.workday.source = .shell; $0.workday.scriptPath = "/path/to/workday.sh" }
         store.stopWorkdaySync()
-        let failureView = NSHostingView(rootView: WorkdaySettingsView(store: store, initialTestFailure: DataIssue.shellExit(2, "error: unrecognized arguments: extra"), close: {}))
+        let failureView = NSHostingView(rootView: WorkdaySettingsView(store: store, draft: WorkdaySettingsDraft(store: store), initialTestFailure: DataIssue.shellExit(2, "error: unrecognized arguments: extra")))
         formWindow.contentView = failureView; formWindow.makeKeyAndOrderFront(nil)
         for language in [AppLanguage.en, .zh] {
             store.preferences { $0.language = language }; settleViews(); failureView.layoutSubtreeIfNeeded()

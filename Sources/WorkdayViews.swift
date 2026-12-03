@@ -13,19 +13,26 @@ private enum WorkdayTestResult {
     }
 }
 
+@MainActor final class WorkdaySettingsDraft: ObservableObject {
+    @Published var hour: Int
+    @Published var settings: WorkdaySettings
+
+    init(store: PlanStore) {
+        hour = store.db.preferences.dayStartHour
+        settings = store.db.preferences.workday
+    }
+}
+
 struct WorkdaySettingsView: View {
     @ObservedObject var store: PlanStore
-    let close: () -> Void
-    @State private var hour: Int
-    @State private var settings: WorkdaySettings
+    @ObservedObject var draft: WorkdaySettingsDraft
     @State private var validation: DataIssue?
     @State private var testing = false
     @State private var testResult: WorkdayTestResult?
     @State private var testTask: Task<Void, Never>?
-    init(store: PlanStore, initialTestFailure: Error? = nil, close: @escaping () -> Void) {
-        self.store = store; self.close = close
-        _hour = State(initialValue: store.db.preferences.dayStartHour)
-        _settings = State(initialValue: store.db.preferences.workday)
+    init(store: PlanStore, draft: WorkdaySettingsDraft, initialTestFailure: Error? = nil) {
+        self.store = store
+        self.draft = draft
         _testResult = State(initialValue: initialTestFailure.map { .failure($0) })
     }
     var body: some View {
@@ -35,41 +42,41 @@ struct WorkdaySettingsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         Text(L(.workdayRollover))
-                        Picker(L(.workdayRollover), selection: $hour) {
+                        Picker(L(.workdayRollover), selection: $draft.hour) {
                             ForEach(0...6, id: \.self) { Text(String(format: "%02d:00", $0)).tag($0) }
                         }.labelsHidden().frame(width: 130)
                     }
                     Text(L(.workdayRolloverHint))
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Divider()
-                    Toggle(L(.workdayEnableSource), isOn: $settings.enabled)
+                    Toggle(L(.workdayEnableSource), isOn: $draft.settings.enabled)
                     Text(L(.workdayLocalStorageHint))
                         .font(.caption).foregroundStyle(.secondary)
-                    if settings.enabled {
-                        Picker(L(.workdaySource), selection: $settings.source) {
+                    if draft.settings.enabled {
+                        Picker(L(.workdaySource), selection: $draft.settings.source) {
                             Text("HTTP").tag(WorkdaySource.http)
                             Text(L(.workdayShellSource)).tag(WorkdaySource.shell)
                         }.pickerStyle(.segmented).id(store.db.preferences.language)
-                        if settings.source == .http {
+                        if draft.settings.source == .http {
                             HStack {
-                                Picker(L(.workdayMethod), selection: $settings.method) { Text("GET").tag("GET"); Text("POST").tag("POST") }.frame(width: 120)
-                                TextField("https://example.com/workday?date={date}", text: $settings.url).textFieldStyle(.roundedBorder)
+                                Picker(L(.workdayMethod), selection: $draft.settings.method) { Text("GET").tag("GET"); Text("POST").tag("POST") }.frame(width: 120)
+                                TextField("https://example.com/workday?date={date}", text: $draft.settings.url).textFieldStyle(.roundedBorder)
                             }
                             Text(L(.workdayHeaders)).font(.caption)
-                            codeEditor($settings.headers, height: 70)
-                            if settings.method == "POST" {
+                            codeEditor($draft.settings.headers, height: 70)
+                            if draft.settings.method == "POST" {
                                 Text(L(.workdayBody)).font(.caption)
-                                codeEditor($settings.body, height: 70)
+                                codeEditor($draft.settings.body, height: 70)
                             }
                             Text(L(.workdayPlaceholdersHint))
                                 .font(.caption).foregroundStyle(.secondary)
                         } else {
                             HStack {
-                                TextField(L(.workdayScriptPath), text: $settings.scriptPath).textFieldStyle(.roundedBorder)
+                                TextField(L(.workdayScriptPath), text: $draft.settings.scriptPath).textFieldStyle(.roundedBorder)
                                 Button(L(.actionChooseFile)) {
                                     let panel = NSOpenPanel(); panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
                                     panel.title = L(.panelChooseWorkdayScript); panel.prompt = L(.actionChoose)
-                                    if panel.runModal() == .OK { settings.scriptPath = panel.url?.path ?? "" }
+                                    if panel.runModal() == .OK { draft.settings.scriptPath = panel.url?.path ?? "" }
                                 }
                             }
                             Text(L(.workdayShellHint))
@@ -103,14 +110,18 @@ struct WorkdaySettingsView: View {
             }
             Divider()
             HStack {
-                Spacer()
-                Button(L(.actionCancel)) { testTask?.cancel(); close() }.keyboardShortcut(.cancelAction)
                 Button(L(.actionSaveSettings)) {
-                    validation = settings.validationKey.map { .invalid($0) }
+                    validation = draft.settings.validationKey.map { .invalid($0) }
                     guard validation == nil else { return }
-                    if store.saveWorkdaySettings(hour: hour, settings: settings) { testTask?.cancel(); close() }
-                    else { validation = store.issue }
-                }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled(store.readOnly)
+                    if store.saveWorkdaySettings(hour: draft.hour, settings: draft.settings) {
+                        testTask?.cancel()
+                        draft.settings = store.db.preferences.workday
+                    } else { validation = store.issue }
+                }.keyboardShortcut(.defaultAction).disabled(store.readOnly)
+                if draft.hour != store.db.preferences.dayStartHour || draft.settings != store.db.preferences.workday {
+                    Text(L(.workdayUnsavedHint)).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
             }
         }.padding(24)
             .environment(\.locale, Localization.locale)
@@ -122,15 +133,15 @@ struct WorkdaySettingsView: View {
             .overlay { RoundedRectangle(cornerRadius: 5).stroke(Color.secondary.opacity(0.2)) }
     }
     private func test() {
-        var draft = settings; draft.enabled = true
-        if let key = draft.validationKey { validation = .invalid(key); return }
+        var candidate = draft.settings; candidate.enabled = true
+        if let key = candidate.validationKey { validation = .invalid(key); return }
         validation = nil; testing = true; testResult = nil
-        let planner = Planner(dayStartHour: hour)
+        let planner = Planner(dayStartHour: draft.hour)
         let date = planner.planningKey(Date()), zone = planner.calendar.timeZone.identifier
         testTask = Task {
             defer { testing = false }
             do {
-                let result = try await WorkdayClient.fetch(draft, date: date, timeZone: zone)
+                let result = try await WorkdayClient.fetch(candidate, date: date, timeZone: zone)
                 guard !Task.isCancelled else { return }
                 testResult = .success(date, result.isWorkday)
             } catch { if !Task.isCancelled { testResult = .failure(error) } }
