@@ -137,6 +137,7 @@
   "menu.openMainWindow" : "Open main window",
   "menu.openPanel" : "Open panel",
   "menu.quit" : "Quit IPlan",
+  "menu.showPanelNotes" : "Show Notes in Quick List",
   "menu.window" : "Window",
   "menu.workdaySettings" : "Day rollover and workday settings…",
   "monthly.days" : "Days of the month · Select multiple",

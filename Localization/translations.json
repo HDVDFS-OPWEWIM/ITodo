@@ -690,6 +690,11 @@
     "zh": "退出 IPlan"
   },
   {
+    "key": "menu.showPanelNotes",
+    "en": "Show Notes in Quick List",
+    "zh": "在快捷列表中显示备注"
+  },
+  {
     "key": "menu.window",
     "en": "Window",
     "zh": "窗口"

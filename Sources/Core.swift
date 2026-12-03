@@ -79,16 +79,18 @@ enum AppTheme: String, Codable, CaseIterable {
 }
 struct Preferences: Codable, Equatable {
     var pinned = false
+    var showPanelNotes = true
     var menuList = false // Legacy preference; ordinary clicks now always open the panel.
     var theme: AppTheme = .system
     var language: AppLanguage = .system
     var dayStartHour = 0
     var workday = WorkdaySettings()
     init() {}
-    enum CodingKeys: String, CodingKey { case pinned, menuList, theme, language, dayStartHour, workday }
+    enum CodingKeys: String, CodingKey { case pinned, showPanelNotes, menuList, theme, language, dayStartHour, workday }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
+        showPanelNotes = try c.decodeIfPresent(Bool.self, forKey: .showPanelNotes) ?? true
         menuList = try c.decodeIfPresent(Bool.self, forKey: .menuList) ?? false
         theme = try c.decodeIfPresent(AppTheme.self, forKey: .theme) ?? .system
         language = try c.decodeIfPresent(AppLanguage.self, forKey: .language) ?? .system

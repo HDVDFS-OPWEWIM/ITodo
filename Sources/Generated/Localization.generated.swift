@@ -140,6 +140,7 @@ enum L10nKey: String, CaseIterable {
     case menuOpenMainWindow = "menu.openMainWindow"
     case menuOpenPanel = "menu.openPanel"
     case menuQuit = "menu.quit"
+    case menuShowPanelNotes = "menu.showPanelNotes"
     case menuWindow = "menu.window"
     case menuWorkdaySettings = "menu.workdaySettings"
     case monthlyDays = "monthly.days"
@@ -448,6 +449,7 @@ enum GeneratedLocalization {
         .menuOpenMainWindow: "Open main window",
         .menuOpenPanel: "Open panel",
         .menuQuit: "Quit IPlan",
+        .menuShowPanelNotes: "Show Notes in Quick List",
         .menuWindow: "Window",
         .menuWorkdaySettings: "Day rollover and workday settings…",
         .monthlyDays: "Days of the month · Select multiple",
@@ -746,6 +748,7 @@ enum GeneratedLocalization {
         .menuOpenMainWindow: "打开完整窗口",
         .menuOpenPanel: "打开小面板",
         .menuQuit: "退出 IPlan",
+        .menuShowPanelNotes: "在快捷列表中显示备注",
         .menuWindow: "窗口",
         .menuWorkdaySettings: "每日切换与工作日设置…",
         .monthlyDays: "每月日期 · 可多选",

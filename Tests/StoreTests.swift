@@ -41,6 +41,9 @@ import Foundation
         check(reload.db == store.db && reload.db.preferences.pinned && reload.db.preferences.theme == .dark, "restart persists all state")
         let legacy = try JSONDecoder().decode(Preferences.self, from: Data(#"{"stayOpen":true,"pinned":false,"menuList":true}"#.utf8))
         check(legacy.theme == .system && !legacy.pinned, "legacy stay-open does not enable pin or prevent migration")
+        check(Preferences().showPanelNotes && legacy.showPanelNotes, "panel notes default to visible for new and existing data")
+        store.preferences { $0.showPanelNotes = false }
+        check(!PlanStore(url: directory.appendingPathComponent("plans.json")).db.preferences.showPanelNotes, "hidden panel notes stay hidden after restart")
         let deletion = PlanStore(url: directory.appendingPathComponent("deletion.json"))
         let first = Plan(title: "删除测试"), second = Plan(title: "保留测试")
         deletion.upsert(first); deletion.upsert(second)

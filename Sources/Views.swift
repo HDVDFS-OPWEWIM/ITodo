@@ -341,7 +341,9 @@ struct TaskRow: View {
                     Circle().fill(accentInk).frame(width: 5, height: 5)
                     Text(subtitle).font(.system(size: 11)).foregroundStyle(urgent ? item.plan.kind.color : secondaryInk)
                 }
-                if !compact && !item.plan.note.isEmpty { Text(item.plan.note).font(.caption).foregroundStyle(secondaryInk).lineLimit(2) }
+                if (!compact || store.db.preferences.showPanelNotes) && !item.plan.note.isEmpty {
+                    Text(item.plan.note).font(.caption).foregroundStyle(secondaryInk).lineLimit(2)
+                }
             }
             Spacer(minLength: 0)
             if skipped && !item.isComplete {

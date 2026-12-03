@@ -137,6 +137,7 @@
   "menu.openMainWindow" : "打开完整窗口",
   "menu.openPanel" : "打开小面板",
   "menu.quit" : "退出 IPlan",
+  "menu.showPanelNotes" : "在快捷列表中显示备注",
   "menu.window" : "窗口",
   "menu.workdaySettings" : "每日切换与工作日设置…",
   "monthly.days" : "每月日期 · 可多选",

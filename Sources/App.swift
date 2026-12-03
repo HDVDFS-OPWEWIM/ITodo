@@ -186,6 +186,13 @@ import SwiftUI
             item.state = store.db.preferences.theme == theme ? .on : .off
             themes.addItem(item)
         }
+        themes.addItem(.separator())
+        let notes = NSMenuItem(title: L(.menuShowPanelNotes), action: #selector(togglePanelNotes), keyEquivalent: "")
+        notes.target = self
+        notes.state = store.db.preferences.showPanelNotes ? .on : .off
+        notes.isEnabled = !store.readOnly
+        themes.autoenablesItems = false
+        themes.addItem(notes)
         appearance.submenu = themes; menu.addItem(appearance)
         let language = NSMenuItem(title: L(.menuLanguage), action: nil, keyEquivalent: "")
         let languages = NSMenu()
@@ -223,6 +230,9 @@ import SwiftUI
     @objc func selectTheme(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let theme = AppTheme(rawValue: raw) else { return }
         store.preferences { $0.theme = theme }; applyTheme()
+    }
+    @objc func togglePanelNotes() {
+        store.preferences { $0.showPanelNotes.toggle() }
     }
     @objc func selectLanguage(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let language = AppLanguage(rawValue: raw) else { return }
@@ -385,14 +395,23 @@ import SwiftUI
         dismissPanelIfNeeded(); check(!panel.isVisible && panel.level == .normal, "unpin restores auto-hide and normal level")
         for theme in AppTheme.allCases {
             let themes = makeStatusMenu().items.first { $0.title == L(.menuAppearance) }!.submenu!
-            check(themes.items.count == 3 && themes.items.allSatisfy { $0.submenu == nil }, "appearance has exactly one submenu level")
+            check(themes.items.filter { $0.action == #selector(selectTheme(_:)) }.count == AppTheme.allCases.count
+                && themes.items.allSatisfy { $0.submenu == nil }, "appearance offers all themes at one submenu level")
             let choice = themes.items.first { ($0.representedObject as? String) == theme.rawValue }!
             check(NSApp.sendAction(choice.action!, to: choice.target, from: choice), "appearance action dispatch: " + theme.rawValue)
             check(store.db.preferences.theme == theme, "appearance selection persisted: " + theme.rawValue)
             let dockThemes = applicationDockMenu(NSApp)!.items.first { $0.title == L(.menuAppearance) }!.submenu!
-            check(dockThemes.items.filter { $0.state == .on }.count == 1 && dockThemes.items.first { $0.state == .on }?.representedObject as? String == theme.rawValue, "Dock appearance checkmark synchronized")
+            let activeThemes = dockThemes.items.filter { $0.action == #selector(selectTheme(_:)) && $0.state == .on }
+            check(activeThemes.count == 1 && activeThemes.first?.representedObject as? String == theme.rawValue, "Dock appearance checkmark synchronized")
             let expected: NSAppearance.Name? = theme == .system ? nil : theme == .light ? .aqua : .darkAqua
             check(NSApp.appearance?.name == expected, "theme applied: " + theme.rawValue)
+        }
+        for enabled in [true, false] {
+            let appearance = makeStatusMenu().items.first { $0.title == L(.menuAppearance) }?.submenu
+            let notes = appearance?.items.first { $0.action == #selector(togglePanelNotes) }
+            check(notes?.state == (enabled ? .on : .off), "panel notes menu reflects preference: \(enabled)")
+            check(notes.map { NSApp.sendAction(#selector(togglePanelNotes), to: $0.target, from: $0) } == true
+                && store.db.preferences.showPanelNotes != enabled, "panel notes menu toggles preference: \(enabled)")
         }
         for language in AppLanguage.allCases {
             let languages = makeStatusMenu().items.first { $0.title == L(.menuLanguage) }!.submenu!
