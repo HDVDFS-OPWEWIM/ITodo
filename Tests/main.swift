@@ -112,20 +112,24 @@ var sameTitle = blue; sameTitle.id = UUID()
 ordered = Database(plans: [duplicate, sameTitle])
 let stableOrder = sortedIDs(); ordered.plans.reverse()
 check(sortedIDs() == stableOrder, "equal title tie break stable regardless of storage order")
-var topRoutine = fixed(); topRoutine.title = "Z routine"; topRoutine.routinePriority = .p0
-var mediumRoutine = fixed(); mediumRoutine.title = "M routine"; mediumRoutine.routinePriority = .p1
-var samePriority = fixed(); samePriority.title = "A routine"; samePriority.routinePriority = .p1
-ordered = Database(plans: [future, blue, mediumRoutine, dueToday, topRoutine, samePriority])
-check(sortedIDs() == [dueToday.id, topRoutine.id, samePriority.id, mediumRoutine.id, blue.id, future.id],
-      "routine priority preserves due-task category and title order within a priority")
-ordered.entries[planner.id(topRoutine, today)] = Entry(skippedOn: planner.key(today))
-check(sortedIDs() == [dueToday.id, samePriority.id, mediumRoutine.id, blue.id, future.id, topRoutine.id],
-      "a skipped P0 routine stays below pending items")
-ordered.entries[planner.id(topRoutine, today)] = Entry(progress: 1, completedAt: today)
-check(sortedIDs().last == topRoutine.id, "a completed P0 routine stays below pending items")
-let transportedPriority = try PlanConfiguration.decode(PlanConfiguration(plans: [topRoutine, mediumRoutine, blue]).encoded())
-check(transportedPriority.plans.map(\.routinePriority) == [.p0, .p1, .p2], "plan configuration preserves priority")
 let undated = Plan(title: "买一本书", kind: .todo, rhythm: .once, created: date("2026-10-01"))
+var topTodo = undated; topTodo.id = UUID(); topTodo.title = "Z todo"; topTodo.effectiveTodoPriority = .p0
+var mediumTodo = undated; mediumTodo.id = UUID(); mediumTodo.title = "M todo"; mediumTodo.effectiveTodoPriority = .p1
+var samePriority = undated; samePriority.id = UUID(); samePriority.title = "A todo"; samePriority.effectiveTodoPriority = .p1
+ordered = Database(plans: [future, blue, mediumTodo, dueToday, undated, topTodo, samePriority])
+check(sortedIDs() == [dueToday.id, blue.id, future.id, topTodo.id, samePriority.id, mediumTodo.id, undated.id],
+      "todo priority preserves task categories and alphabetical order within a priority")
+ordered.entries[planner.id(topTodo, today)] = Entry(skippedOn: planner.key(today))
+check(sortedIDs().last == topTodo.id, "a skipped P0 todo stays below pending items")
+ordered.entries[planner.id(topTodo, today)] = Entry(progress: 1, completedAt: today)
+check(sortedIDs().last == topTodo.id, "a completed P0 todo stays below pending items")
+let transportedPriority = try PlanConfiguration.decode(PlanConfiguration(plans: [topTodo, mediumTodo, undated]).encoded())
+check(transportedPriority.plans.map(\.effectiveTodoPriority) == [.p0, .p1, .p2], "plan configuration preserves todo priority")
+check(undated.effectiveTodoPriority == .p2, "new todos default to P2")
+var legacyTodoJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(undated)) as! [String: Any]
+legacyTodoJSON["priority"] = "P0"
+let legacyTodo = try JSONDecoder().decode(Plan.self, from: JSONSerialization.data(withJSONObject: legacyTodoJSON))
+check(legacyTodo == undated && legacyTodo.effectiveTodoPriority == .p2, "previous priority key cannot affect todo defaults")
 var todoDB = Database(plans: [undated])
 let originalTodoID = planner.occurrences(todoDB, on: today)[0].id
 check(planner.occurrences(todoDB, on: date("2030-12-31")).count == 1, "undated todo never expires or duplicates")
@@ -145,7 +149,9 @@ var legacyObject = try JSONSerialization.jsonObject(with: legacyPlanData) as! [S
 legacyObject.removeValue(forKey: "due")
 let legacyPlan = try JSONDecoder().decode(Plan.self, from: JSONSerialization.data(withJSONObject: legacyObject))
 check(legacyPlan.kind == .fixed && legacyPlan.due == nil, "old plans without optional deadline decode")
-check(legacyPlan.routinePriority == .p2 && fixed().routinePriority == .p2, "old and new routines default to P2")
+legacyObject["priority"] = "P0"
+let formerPriorityRoutine = try JSONDecoder().decode(Plan.self, from: JSONSerialization.data(withJSONObject: legacyObject))
+check(formerPriorityRoutine == legacyPlan && formerPriorityRoutine.todoPriority == nil, "old routine priorities are ignored")
 let todoRoundTrip = try JSONDecoder().decode(Database.self, from: JSONEncoder().encode(todoDB))
 check(todoRoundTrip == todoDB, "JSON export/import preserves todo state")
 let nextMonth = deadline(.monthly, "2026-11-15")

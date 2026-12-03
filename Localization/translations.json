@@ -161,8 +161,8 @@
   },
   {
     "key": "action.testConfiguration",
-    "en": "Test configuration",
-    "zh": "测试当前配置"
+    "en": "Run configuration test",
+    "zh": "发起配置测试"
   },
   {
     "key": "action.undo",
@@ -325,11 +325,6 @@
     "zh": "只在指定日期出现；今天未完成不会积压到明天。右键可标记今天放弃。"
   },
   {
-    "key": "editor.routinePriority",
-    "en": "Priority",
-    "zh": "优先级"
-  },
-  {
     "key": "editor.scheduleChangeHint",
     "en": "Schedule changes affect future lists. Saved completion records are retained.",
     "zh": "修改重复规则会影响后续清单；已保存的完成记录保留。"
@@ -358,6 +353,11 @@
     "key": "editor.todoHint",
     "en": "A general task stays on your list until completed. The due date is optional.",
     "zh": "普通待办，未完成会一直保留。到期日期可选，不设置就没有截止限制。"
+  },
+  {
+    "key": "editor.todoPriority",
+    "en": "Priority",
+    "zh": "优先级"
   },
   {
     "key": "editor.type",
@@ -930,19 +930,39 @@
     "zh": "每周{0}"
   },
   {
+    "key": "settings.done",
+    "en": "Done",
+    "zh": "确定"
+  },
+  {
     "key": "settings.general",
     "en": "General",
     "zh": "通用"
   },
   {
-    "key": "settings.keepPanelOnTop",
-    "en": "Keep the Quick List on top",
-    "zh": "将快捷列表置顶"
+    "key": "settings.importConfiguration",
+    "en": "Import configuration…",
+    "zh": "导入配置…"
   },
   {
-    "key": "settings.quickList",
-    "en": "Quick List",
-    "zh": "快捷列表"
+    "key": "settings.keepPanelOnTop",
+    "en": "Keep the Quick Window in front when open",
+    "zh": "打开快捷窗口在窗口前排置顶"
+  },
+  {
+    "key": "settings.quickWindow",
+    "en": "Quick Window",
+    "zh": "快捷窗口"
+  },
+  {
+    "key": "settings.showPanelNotes",
+    "en": "Show notes in the Quick Window",
+    "zh": "快捷窗口显示备注内容"
+  },
+  {
+    "key": "settings.statistics",
+    "en": "Statistics",
+    "zh": "统计"
   },
   {
     "key": "settings.title",
@@ -951,8 +971,8 @@
   },
   {
     "key": "settings.workday",
-    "en": "Workday",
-    "zh": "工作日"
+    "en": "Custom Workday",
+    "zh": "自定义工作日"
   },
   {
     "key": "statistics.countingHint",
@@ -1441,8 +1461,8 @@
   },
   {
     "key": "workday.rollover",
-    "en": "Day rollover time",
-    "zh": "每日切换时间"
+    "en": "Daily due date rollover",
+    "zh": "每日到期时间更新点"
   },
   {
     "key": "workday.rolloverHint",
@@ -1508,6 +1528,11 @@
     "key": "workday.title",
     "en": "Day rollover and workdays",
     "zh": "每日切换与工作日"
+  },
+  {
+    "key": "workday.unsavedHint",
+    "en": "Save these changes before closing Settings.",
+    "zh": "关闭设置前请保存更改。"
   },
   {
     "key": "workday.workday",
