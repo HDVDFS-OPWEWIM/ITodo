@@ -112,7 +112,7 @@ struct WorkdaySettingsView: View {
                     else { validation = store.issue }
                 }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled(store.readOnly)
             }
-        }.padding(24).frame(width: Localization.isEnglish ? 660 : 600, height: 680)
+        }.padding(24)
             .environment(\.locale, Localization.locale)
             .background(Color(nsColor: .windowBackgroundColor))
             .onDisappear { testTask?.cancel() }

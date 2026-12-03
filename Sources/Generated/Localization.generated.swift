@@ -67,6 +67,7 @@ enum L10nKey: String, CaseIterable {
     case editorRepeatInterval = "editor.repeatInterval"
     case editorRepeatOptional = "editor.repeatOptional"
     case editorRoutineHint = "editor.routineHint"
+    case editorRoutinePriority = "editor.routinePriority"
     case editorScheduleChangeHint = "editor.scheduleChangeHint"
     case editorSetDueDate = "editor.setDueDate"
     case editorStartDate = "editor.startDate"
@@ -140,6 +141,7 @@ enum L10nKey: String, CaseIterable {
     case menuOpenMainWindow = "menu.openMainWindow"
     case menuOpenPanel = "menu.openPanel"
     case menuQuit = "menu.quit"
+    case menuSettings = "menu.settings"
     case menuShowPanelNotes = "menu.showPanelNotes"
     case menuWindow = "menu.window"
     case menuWorkdaySettings = "menu.workdaySettings"
@@ -186,6 +188,11 @@ enum L10nKey: String, CaseIterable {
     case scheduleMonthlyDays = "schedule.monthlyDays"
     case scheduleOnce = "schedule.once"
     case scheduleWeeklyDays = "schedule.weeklyDays"
+    case settingsGeneral = "settings.general"
+    case settingsKeepPanelOnTop = "settings.keepPanelOnTop"
+    case settingsQuickList = "settings.quickList"
+    case settingsTitle = "settings.title"
+    case settingsWorkday = "settings.workday"
     case statisticsCountingHint = "statistics.countingHint"
     case statisticsEmpty = "statistics.empty"
     case statisticsLastSevenDays = "statistics.lastSevenDays"
@@ -376,6 +383,7 @@ enum GeneratedLocalization {
         .editorRepeatInterval: "Every {0} {1}",
         .editorRepeatOptional: "Repeat (optional)",
         .editorRoutineHint: "Shown only on scheduled days. Unfinished routines do not carry over. Right-click to skip today.",
+        .editorRoutinePriority: "Priority",
         .editorScheduleChangeHint: "Schedule changes affect future lists. Saved completion records are retained.",
         .editorSetDueDate: "Set a due date",
         .editorStartDate: "Start date",
@@ -449,6 +457,7 @@ enum GeneratedLocalization {
         .menuOpenMainWindow: "Open main window",
         .menuOpenPanel: "Open panel",
         .menuQuit: "Quit IPlan",
+        .menuSettings: "Settings…",
         .menuShowPanelNotes: "Show Notes in Quick List",
         .menuWindow: "Window",
         .menuWorkdaySettings: "Day rollover and workday settings…",
@@ -495,6 +504,11 @@ enum GeneratedLocalization {
         .scheduleMonthlyDays: "Monthly · {0}",
         .scheduleOnce: "One due date · No repeat",
         .scheduleWeeklyDays: "Weekly · {0}",
+        .settingsGeneral: "General",
+        .settingsKeepPanelOnTop: "Keep the Quick List on top",
+        .settingsQuickList: "Quick List",
+        .settingsTitle: "Settings",
+        .settingsWorkday: "Workday",
         .statisticsCountingHint: "Statistics use actual completion times. Only the last skip in each due-task cycle is retained. Untouched dates do not create records.",
         .statisticsEmpty: "No records yet. Complete a task to see it here.",
         .statisticsLastSevenDays: "Last 7 days · Completions",
@@ -675,6 +689,7 @@ enum GeneratedLocalization {
         .editorRepeatInterval: "每 {0} {1}",
         .editorRepeatOptional: "重复（可选）",
         .editorRoutineHint: "只在指定日期出现；今天未完成不会积压到明天。右键可标记今天放弃。",
+        .editorRoutinePriority: "优先级",
         .editorScheduleChangeHint: "修改重复规则会影响后续清单；已保存的完成记录保留。",
         .editorSetDueDate: "设置到期日期",
         .editorStartDate: "开始日期",
@@ -748,6 +763,7 @@ enum GeneratedLocalization {
         .menuOpenMainWindow: "打开完整窗口",
         .menuOpenPanel: "打开小面板",
         .menuQuit: "退出 IPlan",
+        .menuSettings: "设置…",
         .menuShowPanelNotes: "在快捷列表中显示备注",
         .menuWindow: "窗口",
         .menuWorkdaySettings: "每日切换与工作日设置…",
@@ -794,6 +810,11 @@ enum GeneratedLocalization {
         .scheduleMonthlyDays: "每月 {0} 日",
         .scheduleOnce: "到期一次 · 不重复",
         .scheduleWeeklyDays: "每周{0}",
+        .settingsGeneral: "通用",
+        .settingsKeepPanelOnTop: "将快捷列表置顶",
+        .settingsQuickList: "快捷列表",
+        .settingsTitle: "设置",
+        .settingsWorkday: "工作日",
         .statisticsCountingHint: "按实际完成时间统计；到期任务同一周期多次放弃仅保留最后一次。未操作的日期不生成记录。",
         .statisticsEmpty: "还没有记录，完成第一次计划后就能在这里查看。",
         .statisticsLastSevenDays: "近 7 天 · 完成次数",

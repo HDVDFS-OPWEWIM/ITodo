@@ -44,6 +44,7 @@ All command files are executable and can also be invoked with `/bin/zsh`. Each r
 | `Sources/DataExports.swift` | Transferable plan definitions, completion snapshots, calendar export periods and report encoding. |
 | `Sources/Views.swift` | Today, All plans, History, task rows, plan editor, per-plan statistics and native date fields. |
 | `Sources/WorkdayViews.swift` | Rollover/workday settings, configuration testing, and unresolved-workday confirmation overlay. |
+| `Sources/SettingsViews.swift` | Settings window tabs and app preference controls. |
 | `Sources/Localization.swift` | Language selection, typed translation lookup, localized errors, formatting and date display. |
 | `Sources/Generated/Localization.generated.swift` | Generated semantic keys and English/Chinese tables. Do not edit directly. |
 | `Localization/translations.json` | The editable `key / en / zh` translation table. |

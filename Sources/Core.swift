@@ -3,6 +3,9 @@ import Foundation
 enum PlanKind: String, Codable, CaseIterable { case fixed, deadline, todo
     var title: String { switch self { case .fixed: return L(.taskKindFixed); case .deadline: return L(.taskKindDeadline); case .todo: return L(.taskKindTodo) } }
 }
+enum RoutinePriority: String, Codable, CaseIterable {
+    case p0 = "P0", p1 = "P1", p2 = "P2"
+}
 enum Rhythm: String, Codable, CaseIterable { case daily, weekly, monthly, yearly, once
     var title: String {
         switch self { case .daily: return L(.rhythmDaily); case .weekly: return L(.rhythmWeekly); case .monthly: return L(.rhythmMonthly); case .yearly: return L(.rhythmYearly); case .once: return L(.rhythmOnce) }
@@ -34,6 +37,11 @@ struct Plan: Identifiable, Codable, Equatable {
     var weeklyMode: WeeklyMode? = nil
     var weekAnchor: String? = nil
     var due: Date? = nil // Optional deadline for a one-time TODO; absent in older files.
+    var priority: RoutinePriority? = nil
+    var routinePriority: RoutinePriority {
+        get { priority ?? .p2 }
+        set { priority = newValue == .p2 ? nil : newValue }
+    }
     var ruleText: String {
         if kind == .todo { return due == nil ? L(.taskTodoUndated) : L(.taskTodoDated) }
         if kind == .fixed {
@@ -217,9 +225,12 @@ struct Planner {
             let leftRank = $0.isComplete ? 2 : isSkipped($0, on: now) ? 1 : 0
             let rightRank = $1.isComplete ? 2 : isSkipped($1, on: now) ? 1 : 0
             if leftRank != rightRank { return leftRank < rightRank }
-            let leftPriority = $0.plan.kind == .todo ? 3 : $0.plan.kind == .deadline ? ($0.date <= today ? 0 : $0.plan.rhythm == .once ? 2 : 4) : 1
-            let rightPriority = $1.plan.kind == .todo ? 3 : $1.plan.kind == .deadline ? ($1.date <= today ? 0 : $1.plan.rhythm == .once ? 2 : 4) : 1
-            if leftPriority != rightPriority { return leftPriority < rightPriority }
+            let leftCategory = $0.plan.kind == .todo ? 3 : $0.plan.kind == .deadline ? ($0.date <= today ? 0 : $0.plan.rhythm == .once ? 2 : 4) : 1
+            let rightCategory = $1.plan.kind == .todo ? 3 : $1.plan.kind == .deadline ? ($1.date <= today ? 0 : $1.plan.rhythm == .once ? 2 : 4) : 1
+            if leftCategory != rightCategory { return leftCategory < rightCategory }
+            if $0.plan.kind == .fixed && $0.plan.routinePriority != $1.plan.routinePriority {
+                return $0.plan.routinePriority.rawValue < $1.plan.routinePriority.rawValue
+            }
             if $0.date != $1.date { return $0.date < $1.date }
             let comparison = $0.plan.title.localizedStandardCompare($1.plan.title)
             if comparison != .orderedSame { return comparison == .orderedAscending }

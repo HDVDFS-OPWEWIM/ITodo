@@ -42,7 +42,7 @@ The due day remains available throughout its planning day; it becomes overdue on
 
 ### Ordering and actions
 
-Pending items come first, followed by skipped items, then completed items. Within each state the order is: due/overdue red tasks, blue routines, future one-time red tasks, yellow general tasks, future recurring red tasks. Dates sort earlier first within a category, then titles, then stable identifiers.
+Pending items come first, followed by skipped items, then completed items. Within each state the order is: due/overdue red tasks, blue routines, future one-time red tasks, yellow general tasks, future recurring red tasks. Blue routines within the same state sort by P0, P1, then P2. An absent priority defaults to P2. Within the same category and priority, dates sort earlier first, followed by titles and stable identifiers.
 
 Clicking a circle completes an item. Completed circles are read-only; **Reactivate** explicitly resets progress and invalidates the original completion and its statistics. A historical routine record still belongs to its original scheduled date; reopening it does not move it into today.
 
@@ -88,7 +88,7 @@ Left-click the menu bar icon to toggle the mini panel. Right-click it for the ap
 
 Pin keeps the mini panel visible and floating above other windows. Unpin restores auto-dismiss on outside clicks and app switching. Closing the main window hides it and leaves the menu bar process running. Use **Open main window** or reopen from the Dock to restore it; **⌘Q** quits completely.
 
-Language, appearance, and configuration menus are available from the menu bar, Dock, and IPlan application menu. Day rollover/workday settings are also directly available there, with **⌘,** as the shortcut. Completion report export is in the menu bar right-click menu only; completion-log cleanup is in the Dock right-click menu only.
+Open Settings from the main window, the IPlan application menu, or with **⌘,**. General controls language and appearance. Quick List controls pinning and note visibility. Workday controls day rollover and the workday source. Language, appearance, and configuration shortcuts are available in the menu bar, Dock, and IPlan application menus, along with a shortcut directly to Workday. Completion report export is in the menu bar right-click menu only. Completion-log cleanup is in the Dock right-click menu only.
 
 English and Chinese apply to interface text, forms, dates, and native menus immediately. Task titles and notes remain user input. Language, appearance, and Pin preferences persist locally and are not transferred with plan configurations.
 

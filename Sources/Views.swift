@@ -16,6 +16,7 @@ struct EditorItem: Identifiable { var plan: Plan; var id: UUID { plan.id } }
 struct RootView: View {
     @ObservedObject var store: PlanStore
     var compact = false
+    var showSettings: (() -> Void)?
     var showMain: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page = Page.today
@@ -26,8 +27,9 @@ struct RootView: View {
     @State private var selectedIDs: Set<UUID> = []
     @State private var search = ""
     @State private var filter: PlanKind?
-    init(store: PlanStore, compact: Bool = false, initialPage: Page = .today, initialEditor: Plan? = nil, initialStatistics: Plan? = nil, initialFilter: PlanKind? = nil, initialSelecting: Bool = false, showMain: @escaping () -> Void) {
+    init(store: PlanStore, compact: Bool = false, initialPage: Page = .today, initialEditor: Plan? = nil, initialStatistics: Plan? = nil, initialFilter: PlanKind? = nil, initialSelecting: Bool = false, showSettings: (() -> Void)? = nil, showMain: @escaping () -> Void) {
         self.store = store; self.compact = compact; self.showMain = showMain
+        self.showSettings = showSettings
         _page = State(initialValue: initialPage)
         _filter = State(initialValue: initialFilter)
         _selecting = State(initialValue: initialSelecting)
@@ -72,7 +74,8 @@ struct RootView: View {
         } message: { Text(store.error ?? "") }
     }
     private var header: some View {
-        HStack(spacing: 12) {
+        let newTaskKind = defaultNewTaskKind
+        return HStack(spacing: 12) {
             ZStack {
                 RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.gradient).frame(width: 40, height: 40)
                 Image(systemName: "checklist").font(.title2).foregroundStyle(.white)
@@ -89,9 +92,13 @@ struct RootView: View {
                 }.buttonStyle(.borderless).help(L(.panelPinHint))
                 Button(action: showMain) { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                     .buttonStyle(.borderless).help(L(.menuOpenMainWindow))
+            } else if let showSettings {
+                Button(action: showSettings) {
+                    Label(L(.settingsTitle), systemImage: "gearshape")
+                }.help(L(.actionOpenSettings))
             }
             HStack(spacing: 0) {
-                Button { create(.todo) } label: {
+                Button { create(newTaskKind) } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "plus")
                         Text(compact ? L(.actionAdd) : L(.actionAddTask)).fixedSize()
@@ -205,7 +212,8 @@ struct RootView: View {
                             Image(systemName: plan.kind.symbol).foregroundStyle(plan.kind.color).frame(width: 32)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(plan.title).fontWeight(.medium)
-                                Text(plan.kind.title + " · " + plan.ruleText).font(.caption).foregroundStyle(.secondary)
+                                let priority = plan.kind == .fixed ? " · \(plan.routinePriority.rawValue)" : ""
+                                Text(plan.kind.title + priority + " · " + plan.ruleText).font(.caption).foregroundStyle(.secondary)
                                 if plan.kind == .deadline { Text(L(.taskFirstDuePrefix) + displayDate(plan.start)).font(.caption).foregroundStyle(.secondary) }
                                 if plan.kind == .todo, let due = plan.due { Text(L(.taskDuePrefix) + displayDate(due)).font(.caption).foregroundStyle(.secondary) }
                             }
@@ -292,12 +300,16 @@ struct RootView: View {
         p.monthDays = [store.planner.calendar.component(.day, from: store.now)]
         editor = EditorItem(plan: p)
     }
+    private var defaultNewTaskKind: PlanKind {
+        (!compact && page == .today ? filter : nil) ?? .todo
+    }
     private func empty(_ title: String, _ description: String, _ symbol: String) -> some View {
-        VStack(spacing: 12) {
+        let newTaskKind = defaultNewTaskKind
+        return VStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 32, weight: .light)).foregroundStyle(Color.accentColor)
             Text(title).font(.headline)
             Text(description).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button { create(.todo) } label: {
+            Button { create(newTaskKind) } label: {
                 Text(L(.actionAddTask)).font(.system(size: 13, weight: .semibold))
                     .padding(.horizontal, 20).padding(.vertical, 10)
                     .foregroundStyle(.white).background(Color.accentColor, in: RoundedRectangle(cornerRadius: 9))
@@ -339,7 +351,8 @@ struct TaskRow: View {
                     .strikethrough(item.isComplete || skipped).foregroundStyle(primaryInk)
                 HStack(spacing: 5) {
                     Circle().fill(accentInk).frame(width: 5, height: 5)
-                    Text(subtitle).font(.system(size: 11)).foregroundStyle(urgent ? item.plan.kind.color : secondaryInk)
+                    let priority = item.plan.kind == .fixed ? "\(item.plan.routinePriority.rawValue) · " : ""
+                    Text(priority + subtitle).font(.system(size: 11)).foregroundStyle(urgent ? item.plan.kind.color : secondaryInk)
                 }
                 if (!compact || store.db.preferences.showPanelNotes) && !item.plan.note.isEmpty {
                     Text(item.plan.note).font(.caption).foregroundStyle(secondaryInk).lineLimit(2)
@@ -395,6 +408,7 @@ struct PlanEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: Plan
     @State private var validation: DataIssue?
+    @State private var confirmingDeletion = false
     let isExisting: Bool
     init(store: PlanStore, initial: Plan) {
         self.store = store; _draft = State(initialValue: initial)
@@ -419,6 +433,9 @@ struct PlanEditor: View {
             }
             TextField(L(.editorNotePlaceholder), text: $draft.note).textFieldStyle(.roundedBorder)
             if draft.kind == .fixed {
+                Picker(L(.editorRoutinePriority), selection: $draft.routinePriority) {
+                    ForEach(RoutinePriority.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.segmented)
                 Picker(L(.editorFrequency), selection: $draft.rhythm) {
                     ForEach(availableRhythms, id: \.self) { rhythm in Text(rhythm.title).tag(rhythm) }
                 }.pickerStyle(.segmented)
@@ -512,6 +529,17 @@ struct PlanEditor: View {
             if isExisting { Text(L(.editorScheduleChangeHint)) .font(.caption2).foregroundStyle(.secondary) }
             if let validation { Text(validation.errorDescription ?? "").font(.caption).foregroundStyle(.red) }
             HStack {
+                if isExisting {
+                    Button(L(.actionDeletePlan), role: .destructive) { confirmingDeletion = true }
+                        .disabled(store.readOnly)
+                        .confirmationDialog(L(.actionDeletePlan), isPresented: $confirmingDeletion, titleVisibility: .visible) {
+                            Button(L(.actionDeletePlansRecords), role: .destructive) {
+                                if store.deletePlans([draft.id]) { dismiss() }
+                                else { validation = store.issue }
+                            }
+                            Button(L(.actionCancel), role: .cancel) {}
+                        } message: { Text(L(.plansDeleteMessage)) }
+                }
                 Spacer(); Button(L(.actionCancel)) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(L(.actionSavePlan)) {
                     draft.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)

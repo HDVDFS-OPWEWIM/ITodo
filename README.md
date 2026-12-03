@@ -33,7 +33,7 @@ You can also double-click `build.command` in Finder, then open `IPlan.app`. Once
 ## Quick start
 
 1. **Choose a language.** Right-click the IPlan menu bar icon → **Language → English** or **中文**. The default follows the system.
-2. **Add something for today.** **Add task** creates a general task. Use its adjacent arrow to choose a **Routine task** or **Due task**. Put a concrete action in the title, such as “Read for 20 minutes,” then choose its schedule and save.
+2. **Add something for today.** **Add task** opens the editor on the task type selected in Today, defaulting to a general task when all types are shown. Use the adjacent arrow to choose a type directly. Put a concrete action in the title, such as “Read for 20 minutes,” then choose its schedule and save.
 3. **Work from Today.** Click a task's circle to complete it. Right-click for **Skip today**, **Restore today's task**, or **Edit plan**. To undo a completion, use **Reactivate**; this also removes that completion from statistics.
 4. **Keep today nearby.** Left-click the menu bar icon to toggle the mini panel. Pin it to keep it visible and above other windows; unpin it to dismiss it when you click outside or switch apps.
 5. **Review and adjust.** **All plans** lets you edit, search, and delete plans, including bulk deletion. Right-click a plan → **View task statistics**. **History** shows totals, a seven-day trend, and recent completions.
@@ -84,7 +84,7 @@ Pending tasks are ordered as follows:
 4. Yellow general tasks, including those with an optional due date.
 5. Future recurring red tasks.
 
-Due tasks at the top receive stronger date emphasis. Skipped and completed items move below pending work and become less prominent. This ordering is automatic; there is no manual high/medium/low priority field. An optional date on a yellow task does not promote it to red-task priority.
+Due tasks at the top receive stronger date emphasis. Skipped and completed items move below pending work and become less prominent. Within each state, blue routines sort by P0, P1, then P2. New and existing routines default to P2 and follow the usual order for tasks of equal priority. An optional date on a yellow task does not promote it to red-task priority.
 
 ## How it compares
 
@@ -101,7 +101,7 @@ These are workflow comparisons based on the linked official guides, not an exhau
 
 ### Choose when today ends
 
-Open **Day rollover and workday settings…** from the menu bar's right-click menu, the IPlan application menu, or the Dock's right-click menu. **⌘,** also opens it.
+Click **Settings** in the main window or choose **IPlan → Settings…** (**⌘,**). Open the **Workday** tab. The **Day rollover and workday settings…** menu item opens that tab directly.
 
 The default is **00:00**. Choose any whole hour through **06:00**. With **03:00**, November 5 at 02:59 still belongs to the November 4 plan; the next plan starts at 03:00. Routines, daily skips, due status, and workday queries share this planning date. Completion reports use actual completion timestamps.
 

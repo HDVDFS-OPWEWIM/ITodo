@@ -9,6 +9,7 @@ import SwiftUI
     var timer: Timer?
     var dayTimer: Timer?
     var settingsWindow: NSWindow?
+    let settingsNavigation = SettingsNavigation()
     var monitor: Any?
     func applicationDidFinishLaunching(_ notification: Notification) {
         if !CommandLine.arguments.contains("--isolated") {
@@ -51,7 +52,12 @@ import SwiftUI
             if preview == "editor-ab-sunday" { draft.weeklyMode = .abSundayOff; draft.weekAnchor = store.planner.key(store.planner.monday(of: store.planDate)) }
             initialEditor = draft
         }
-        window.contentView = NSHostingView(rootView: RootView(store: store, initialPage: initialPage, initialEditor: initialEditor, initialStatistics: smoke && preview == "plan-stats" ? store.db.plans.first : nil, initialFilter: smoke && preview == "todos" ? .todo : nil, initialSelecting: smoke && preview == "plans-batch", showMain: { [weak self] in self?.showMain() }))
+        window.contentView = NSHostingView(rootView: RootView(
+            store: store, initialPage: initialPage, initialEditor: initialEditor,
+            initialStatistics: smoke && preview == "plan-stats" ? store.db.plans.first : nil,
+            initialFilter: smoke && preview == "todos" ? .todo : nil, initialSelecting: smoke && preview == "plans-batch",
+            showSettings: { [weak self] in self?.showSettings() }, showMain: { [weak self] in self?.showMain() }
+        ))
         if !CommandLine.arguments.contains("--isolated") { window.setFrameAutosaveName("IPlanMain") }
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 390, height: 570), styleMask: [.titled, .closable, .resizable, .utilityWindow], backing: .buffered, defer: false)
         panel.title = L(.tabsToday); panel.isReleasedWhenClosed = false; panel.hidesOnDeactivate = false
@@ -85,7 +91,7 @@ import SwiftUI
         statusItem?.button?.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: L(.appAccessibilityLabel))
         statusItem?.button?.title = " \(store.pending.count)"
         statusItem?.button?.toolTip = L(.appStatusTooltip , store.pending.count)
-        window?.title = L(.appWindowTitle); panel?.title = L(.tabsToday); settingsWindow?.title = L(.workdayTitle)
+        window?.title = L(.appWindowTitle); panel?.title = L(.tabsToday); settingsWindow?.title = L(.settingsTitle)
         buildMenus()
         panel?.level = store.db.preferences.pinned ? .floating : .normal
         scheduleDayBoundary()
@@ -100,13 +106,26 @@ import SwiftUI
         }
         if let dayTimer { RunLoop.main.add(dayTimer, forMode: .common) }
     }
-    @objc func showWorkdaySettings() {
-        if let settingsWindow, settingsWindow.isVisible { NSApp.activate(ignoringOtherApps: true); settingsWindow.makeKeyAndOrderFront(nil); return }
-        let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 660, height: 680), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        settings.title = L(.workdayTitle); settings.isReleasedWhenClosed = false; settings.delegate = self
-        settings.contentView = NSHostingView(rootView: WorkdaySettingsView(store: store, close: { [weak settings] in settings?.orderOut(nil) }))
-        settings.center(); settingsWindow = settings
-        NSApp.activate(ignoringOtherApps: true); settings.makeKeyAndOrderFront(nil)
+    @objc func showSettings() { presentSettings() }
+    @objc func showWorkdaySettings() { presentSettings(tab: .workday) }
+    private func presentSettings(tab: SettingsTab? = nil) {
+        if let tab { settingsNavigation.tab = tab }
+        if settingsWindow?.isVisible != true {
+            if tab == nil { settingsNavigation.tab = .general }
+            let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 690),
+                                    styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            settings.title = L(.settingsTitle)
+            settings.isReleasedWhenClosed = false
+            settings.delegate = self
+            settings.contentView = NSHostingView(rootView: AppSettingsView(
+                store: store, navigation: settingsNavigation, close: { [weak settings] in settings?.performClose(nil) }
+            ))
+            settings.center()
+            settingsWindow = settings
+        }
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
     }
     @objc func retryWorkday() { store.refresh(); store.reconcileWorkday(force: true) }
     func applyTheme() {
@@ -252,7 +271,7 @@ import SwiftUI
     func applicationDidResignActive(_ notification: Notification) { if store != nil { dismissPanelIfNeeded() } }
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         sender.orderOut(nil)
-        if sender === window { NSApp.setActivationPolicy(.accessory) }
+        if !window.isVisible && settingsWindow?.isVisible != true { NSApp.setActivationPolicy(.accessory) }
         return false
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { if window != nil { showMain() }; return true }
@@ -269,7 +288,10 @@ import SwiftUI
         let main = NSMenu()
         let app = NSMenu(); app.addItem(withTitle: L(.menuAbout), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         app.addItem(.separator())
-        let preferences = addWorkdayAccess(to: app); preferences.keyEquivalent = ","
+        let preferences = NSMenuItem(title: L(.menuSettings), action: #selector(showSettings), keyEquivalent: ",")
+        preferences.target = self
+        app.addItem(preferences)
+        addWorkdayAccess(to: app)
         addSettings(to: app)
         app.addItem(.separator()); app.addItem(withTitle: L(.menuQuit), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let appItem = NSMenuItem(); appItem.submenu = app; main.addItem(appItem)
@@ -374,11 +396,14 @@ import SwiftUI
         check(statusSettings != nil, "status menu directly opens workday settings")
         check(dock.items.contains { $0.action == #selector(showWorkdaySettings) && $0.toolTip == store.workdayMenuTitle }, "Dock directly shows workday settings and source status")
         let appMenu = NSApp.mainMenu!.items.first!.submenu!
-        check(appMenu.items.contains { $0.action == #selector(showWorkdaySettings) && $0.keyEquivalent == "," }, "application menu offers workday settings with Command comma")
+        let appSettings = appMenu.items.first { $0.action == #selector(showSettings) && $0.keyEquivalent == "," }
+        check(appSettings?.title == L(.menuSettings), "application menu offers settings with Command comma")
         check(appMenu.items.contains { $0.title == L(.menuConfiguration) }, "configuration is accessible in application menu")
+        check(appSettings.map { NSApp.sendAction(#selector(showSettings), to: $0.target, from: $0) } == true
+            && settingsWindow?.isVisible == true && settingsNavigation.tab == .general, "application menu opens general settings")
+        let openedSettings = settingsWindow
         check(NSApp.sendAction(statusSettings!.action!, to: statusSettings!.target, from: statusSettings), "status settings action dispatch")
-        showWorkdaySettings()
-        check(settingsWindow?.isVisible == true, "separate workday settings window opens")
+        check(settingsWindow === openedSettings && settingsNavigation.tab == .workday, "workday shortcut selects its tab in the open settings window")
         settingsWindow?.performClose(nil)
         check(settingsWindow?.isVisible == false && window.isVisible, "closing settings retains main window")
         store.preferences { $0.dayStartHour = 3 }
