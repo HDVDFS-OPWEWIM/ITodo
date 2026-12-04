@@ -87,23 +87,62 @@ enum AppTheme: String, Codable, CaseIterable {
 }
 struct Preferences: Codable, Equatable {
     var pinned = false
-    var showPanelNotes = true
+    var showPanelSummary = true
+    var panelNoteKinds = PlanKind.allCases
     var menuList = false // Legacy preference; ordinary clicks now always open the panel.
     var theme: AppTheme = .system
     var language: AppLanguage = .system
     var dayStartHour = 0
     var workday = WorkdaySettings()
     init() {}
-    enum CodingKeys: String, CodingKey { case pinned, showPanelNotes, menuList, theme, language, dayStartHour, workday }
+    enum CodingKeys: String, CodingKey { case pinned, showPanelSummary, panelNoteKinds, menuList, theme, language, dayStartHour, workday }
+    private enum LegacyCodingKeys: String, CodingKey { case showPanelNotes }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
-        showPanelNotes = try c.decodeIfPresent(Bool.self, forKey: .showPanelNotes) ?? true
+        showPanelSummary = try c.decodeIfPresent(Bool.self, forKey: .showPanelSummary) ?? true
+        if let kinds = try c.decodeIfPresent([PlanKind].self, forKey: .panelNoteKinds) {
+            panelNoteKinds = PlanKind.allCases.filter(kinds.contains)
+        } else {
+            let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
+            if try legacy.decodeIfPresent(Bool.self, forKey: .showPanelNotes) == false { panelNoteKinds = [] }
+        }
         menuList = try c.decodeIfPresent(Bool.self, forKey: .menuList) ?? false
         theme = try c.decodeIfPresent(AppTheme.self, forKey: .theme) ?? .system
         language = try c.decodeIfPresent(AppLanguage.self, forKey: .language) ?? .system
         dayStartHour = try c.decodeIfPresent(Int.self, forKey: .dayStartHour) ?? 0
         workday = try c.decodeIfPresent(WorkdaySettings.self, forKey: .workday) ?? WorkdaySettings()
+    }
+
+    mutating func setPanelNotes(_ visible: Bool, for kind: PlanKind) {
+        panelNoteKinds = PlanKind.allCases.filter { $0 == kind ? visible : panelNoteKinds.contains($0) }
+    }
+}
+
+enum PanelEncouragement {
+    private static let messages: [L10nKey] = [
+        .panelEncouragement01, .panelEncouragement02, .panelEncouragement03, .panelEncouragement04, .panelEncouragement05,
+        .panelEncouragement06, .panelEncouragement07, .panelEncouragement08, .panelEncouragement09, .panelEncouragement10
+    ]
+
+    static func key(for planDate: Date, calendar: Calendar) -> L10nKey {
+        let day = (calendar.ordinality(of: .day, in: .era, for: planDate) ?? 1) - 1
+        let cycle = day / messages.count
+        var order = shuffled(cycle)
+        // Swapping the first two leaves the last sentence available for the next boundary check.
+        if order.first == shuffled(cycle - 1).last { order.swapAt(0, 1) }
+        return order[day % messages.count]
+    }
+
+    private static func shuffled(_ cycle: Int) -> [L10nKey] {
+        var order = messages
+        var seed = UInt64(truncatingIfNeeded: cycle)
+        // A stable seed keeps the same sentence on every refresh and after a restart.
+        for index in order.indices.dropFirst().reversed() {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            order.swapAt(index, Int((seed >> 32) % UInt64(index + 1)))
+        }
+        return order
     }
 }
 struct Database: Codable, Equatable {

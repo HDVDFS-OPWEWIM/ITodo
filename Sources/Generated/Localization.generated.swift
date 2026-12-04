@@ -142,7 +142,6 @@ enum L10nKey: String, CaseIterable {
     case menuOpenPanel = "menu.openPanel"
     case menuQuit = "menu.quit"
     case menuSettings = "menu.settings"
-    case menuShowPanelNotes = "menu.showPanelNotes"
     case menuWindow = "menu.window"
     case menuWorkdaySettings = "menu.workdaySettings"
     case monthlyDays = "monthly.days"
@@ -153,9 +152,20 @@ enum L10nKey: String, CaseIterable {
     case panelChooseConfiguration = "panel.chooseConfiguration"
     case panelChooseWorkdayScript = "panel.chooseWorkdayScript"
     case panelDismissHint = "panel.dismissHint"
+    case panelEncouragement01 = "panel.encouragement01"
+    case panelEncouragement02 = "panel.encouragement02"
+    case panelEncouragement03 = "panel.encouragement03"
+    case panelEncouragement04 = "panel.encouragement04"
+    case panelEncouragement05 = "panel.encouragement05"
+    case panelEncouragement06 = "panel.encouragement06"
+    case panelEncouragement07 = "panel.encouragement07"
+    case panelEncouragement08 = "panel.encouragement08"
+    case panelEncouragement09 = "panel.encouragement09"
+    case panelEncouragement10 = "panel.encouragement10"
     case panelExportConfiguration = "panel.exportConfiguration"
     case panelPinHint = "panel.pinHint"
     case panelPinned = "panel.pinned"
+    case panelShowNotesForKind = "panel.showNotesForKind"
     case plansBulkDelete = "plans.bulkDelete"
     case plansClearSelection = "plans.clearSelection"
     case plansDeleteMessage = "plans.deleteMessage"
@@ -194,6 +204,7 @@ enum L10nKey: String, CaseIterable {
     case settingsKeepPanelOnTop = "settings.keepPanelOnTop"
     case settingsQuickWindow = "settings.quickWindow"
     case settingsShowPanelNotes = "settings.showPanelNotes"
+    case settingsShowPanelSummary = "settings.showPanelSummary"
     case settingsStatistics = "settings.statistics"
     case settingsTitle = "settings.title"
     case settingsWorkday = "settings.workday"
@@ -313,7 +324,7 @@ enum L10nKey: String, CaseIterable {
 
     var argumentCount: Int {
         switch self {
-        case .actionAddKind, .appStatusTooltip, .configurationReplaceMessage, .errorConfigurationApply, .errorDatabaseRead, .errorExport, .errorSave, .errorShellExitCode, .errorShellSignal, .errorWorkdayTest, .historyCompletedCount, .historySkipCount, .plansDeleteTitle, .plansSelectAccessibility, .plansSelectedSummary, .scheduleMonthlyDays, .scheduleWeeklyDays, .statisticsSkippedOn, .taskAccessibilityComplete, .taskAccessibilityCompleted, .taskAddCount, .taskDueInMany, .taskOverdueMany, .todaySkippedSummary, .workdayAttempt: return 1
+        case .actionAddKind, .appStatusTooltip, .configurationReplaceMessage, .errorConfigurationApply, .errorDatabaseRead, .errorExport, .errorSave, .errorShellExitCode, .errorShellSignal, .errorWorkdayTest, .historyCompletedCount, .historySkipCount, .panelShowNotesForKind, .plansDeleteTitle, .plansSelectAccessibility, .plansSelectedSummary, .scheduleMonthlyDays, .scheduleWeeklyDays, .statisticsSkippedOn, .taskAccessibilityComplete, .taskAccessibilityCompleted, .taskAddCount, .taskDueInMany, .taskOverdueMany, .todaySkippedSummary, .workdayAttempt: return 1
         case .editorRepeatInterval, .errorShellExitDetails, .errorShellSignalDetails, .errorUnknown, .formatDateValue, .scheduleDueEvery, .todaySummary: return 2
         case .workdayCurrentDecision: return 3
         default: return 0
@@ -463,7 +474,6 @@ enum GeneratedLocalization {
         .menuOpenPanel: "Open panel",
         .menuQuit: "Quit IPlan",
         .menuSettings: "Settings…",
-        .menuShowPanelNotes: "Show Notes in Quick List",
         .menuWindow: "Window",
         .menuWorkdaySettings: "Day rollover and workday settings…",
         .monthlyDays: "Days of the month · Select multiple",
@@ -474,9 +484,20 @@ enum GeneratedLocalization {
         .panelChooseConfiguration: "Choose plan configuration",
         .panelChooseWorkdayScript: "Choose workday script",
         .panelDismissHint: "Click outside to dismiss",
+        .panelEncouragement01: "Start with one small step.",
+        .panelEncouragement02: "Make time for what matters.",
+        .panelEncouragement03: "One task at a time.",
+        .panelEncouragement04: "A fresh day, a fresh start.",
+        .panelEncouragement05: "Progress counts, however small.",
+        .panelEncouragement06: "Do what you can today.",
+        .panelEncouragement07: "A steady pace goes far.",
+        .panelEncouragement08: "Give the next step your focus.",
+        .panelEncouragement09: "Leave a little room to breathe.",
+        .panelEncouragement10: "Finish one thing and build from there.",
         .panelExportConfiguration: "Export plan configuration",
         .panelPinHint: "Keep this panel visible and on top",
         .panelPinned: "Pinned",
+        .panelShowNotesForKind: "Show notes: {0}",
         .plansBulkDelete: "Bulk delete",
         .plansClearSelection: "Clear selection",
         .plansDeleteMessage: "Selected plans and all their completion records will be deleted. One automatic backup is retained before deletion.",
@@ -515,6 +536,7 @@ enum GeneratedLocalization {
         .settingsKeepPanelOnTop: "Keep the Quick Window in front when open",
         .settingsQuickWindow: "Quick Window",
         .settingsShowPanelNotes: "Show notes in the Quick Window",
+        .settingsShowPanelSummary: "Show encouragement and task counts",
         .settingsStatistics: "Statistics",
         .settingsTitle: "Settings",
         .settingsWorkday: "Custom Workday",
@@ -774,7 +796,6 @@ enum GeneratedLocalization {
         .menuOpenPanel: "打开小面板",
         .menuQuit: "退出 IPlan",
         .menuSettings: "设置…",
-        .menuShowPanelNotes: "在快捷列表中显示备注",
         .menuWindow: "窗口",
         .menuWorkdaySettings: "每日切换与工作日设置…",
         .monthlyDays: "每月日期 · 可多选",
@@ -785,9 +806,20 @@ enum GeneratedLocalization {
         .panelChooseConfiguration: "选择计划配置",
         .panelChooseWorkdayScript: "选择工作日脚本",
         .panelDismissHint: "点击外部收起",
+        .panelEncouragement01: "先迈出一小步。",
+        .panelEncouragement02: "给重要的事留点时间。",
+        .panelEncouragement03: "一次专注一件事。",
+        .panelEncouragement04: "新的一天，重新出发。",
+        .panelEncouragement05: "再小的进步也算数。",
+        .panelEncouragement06: "今天，做好力所能及的事。",
+        .panelEncouragement07: "稳稳地走，也能走得远。",
+        .panelEncouragement08: "把注意力放在下一步。",
+        .panelEncouragement09: "给自己留一点喘息的空间。",
+        .panelEncouragement10: "先完成一件，再继续向前。",
         .panelExportConfiguration: "导出计划配置",
         .panelPinHint: "窗口置顶；开启后保持显示",
         .panelPinned: "已置顶",
+        .panelShowNotesForKind: "显示{0}备注",
         .plansBulkDelete: "批量删除",
         .plansClearSelection: "清空选择",
         .plansDeleteMessage: "将删除所选计划及其全部完成记录。删除前保留一份自动备份。",
@@ -826,6 +858,7 @@ enum GeneratedLocalization {
         .settingsKeepPanelOnTop: "打开快捷窗口在窗口前排置顶",
         .settingsQuickWindow: "快捷窗口",
         .settingsShowPanelNotes: "快捷窗口显示备注内容",
+        .settingsShowPanelSummary: "显示鼓励语和待办数量",
         .settingsStatistics: "统计",
         .settingsTitle: "设置",
         .settingsWorkday: "自定义工作日",

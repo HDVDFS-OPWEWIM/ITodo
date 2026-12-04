@@ -42,8 +42,18 @@ struct AppSettingsView: View {
                     general
                 case .quickWindow:
                     Form {
-                        Toggle(L(.settingsKeepPanelOnTop), isOn: preference(\.pinned))
-                        Toggle(L(.settingsShowPanelNotes), isOn: preference(\.showPanelNotes))
+                        Section {
+                            Toggle(L(.settingsKeepPanelOnTop), isOn: preference(\.pinned))
+                            Toggle(L(.settingsShowPanelSummary), isOn: preference(\.showPanelSummary))
+                        }
+                        Section(L(.settingsShowPanelNotes)) {
+                            ForEach(PlanKind.allCases, id: \.self) { kind in
+                                Toggle(kind.title, isOn: Binding(
+                                    get: { store.db.preferences.panelNoteKinds.contains(kind) },
+                                    set: { visible in store.preferences { $0.setPanelNotes(visible, for: kind) } }
+                                ))
+                            }
+                        }
                     }
                     .formStyle(.grouped)
                     .disabled(store.readOnly)
@@ -95,11 +105,7 @@ struct AppSettingsView: View {
             Section(L(.settingsStatistics)) {
                 HStack(spacing: 12) {
                     Button(L(.tabsHistory), action: showHistory)
-                    Menu(L(.menuExportCompletions)) {
-                        ForEach(CompletionPeriod.allCases, id: \.self) { period in
-                            Button(period.title) { store.exportCompletionReport(period) }
-                        }
-                    }
+                    CompletionExportMenu(export: store.exportCompletionReport)
                 }
                 .buttonStyle(.bordered)
             }
