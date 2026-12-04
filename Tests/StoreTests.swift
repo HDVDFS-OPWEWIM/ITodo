@@ -41,9 +41,19 @@ import Foundation
         check(reload.db == store.db && reload.db.preferences.pinned && reload.db.preferences.theme == .dark, "restart persists all state")
         let legacy = try JSONDecoder().decode(Preferences.self, from: Data(#"{"stayOpen":true,"pinned":false,"menuList":true}"#.utf8))
         check(legacy.theme == .system && !legacy.pinned, "legacy stay-open does not enable pin or prevent migration")
-        check(Preferences().showPanelNotes && legacy.showPanelNotes, "panel notes default to visible for new and existing data")
-        store.preferences { $0.showPanelNotes = false }
-        check(!PlanStore(url: directory.appendingPathComponent("plans.json")).db.preferences.showPanelNotes, "hidden panel notes stay hidden after restart")
+        let hiddenLegacyNotes = try JSONDecoder().decode(Preferences.self, from: Data(#"{"showPanelNotes":false}"#.utf8))
+        let visibleLegacyNotes = try JSONDecoder().decode(Preferences.self, from: Data(#"{"showPanelNotes":true}"#.utf8))
+        check(Preferences().panelNoteKinds == PlanKind.allCases && legacy.panelNoteKinds == PlanKind.allCases
+              && visibleLegacyNotes.panelNoteKinds == PlanKind.allCases && hiddenLegacyNotes.panelNoteKinds.isEmpty,
+              "per-kind note preferences preserve the old global choice")
+        check(legacy.showPanelSummary, "panel summary defaults to visible for existing data")
+        store.preferences {
+            $0.showPanelSummary = false
+            $0.setPanelNotes(false, for: .fixed)
+        }
+        let restoredPanelPreferences = PlanStore(url: directory.appendingPathComponent("plans.json")).db.preferences
+        check(!restoredPanelPreferences.showPanelSummary && restoredPanelPreferences.panelNoteKinds == [.deadline, .todo],
+              "summary visibility and distinct note preferences survive restart")
         let deletion = PlanStore(url: directory.appendingPathComponent("deletion.json"))
         let first = Plan(title: "删除测试"), second = Plan(title: "保留测试")
         deletion.upsert(first); deletion.upsert(second)

@@ -212,14 +212,8 @@ import SwiftUI
             item.state = store.db.preferences.theme == theme ? .on : .off
             themes.addItem(item)
         }
-        themes.addItem(.separator())
-        let notes = NSMenuItem(title: L(.menuShowPanelNotes), action: #selector(togglePanelNotes), keyEquivalent: "")
-        notes.target = self
-        notes.state = store.db.preferences.showPanelNotes ? .on : .off
-        notes.isEnabled = !store.readOnly
-        themes.autoenablesItems = false
-        themes.addItem(notes)
         appearance.submenu = themes; menu.addItem(appearance)
+        addQuickWindowOptions(to: menu)
         let language = NSMenuItem(title: L(.menuLanguage), action: nil, keyEquivalent: "")
         let languages = NSMenu()
         for option in AppLanguage.allCases {
@@ -229,6 +223,28 @@ import SwiftUI
             languages.addItem(item)
         }
         language.submenu = languages; menu.addItem(language)
+    }
+    private func addQuickWindowOptions(to menu: NSMenu) {
+        let title = L(.settingsQuickWindow)
+        let options = NSMenu(title: title)
+        options.autoenablesItems = false
+        let summary = NSMenuItem(title: L(.settingsShowPanelSummary), action: #selector(togglePanelSummary), keyEquivalent: "")
+        summary.target = self
+        summary.state = store.db.preferences.showPanelSummary ? .on : .off
+        summary.isEnabled = !store.readOnly
+        options.addItem(summary)
+        options.addItem(.separator())
+        for kind in PlanKind.allCases {
+            let notes = NSMenuItem(title: L(.panelShowNotesForKind, kind.title), action: #selector(togglePanelNotes(_:)), keyEquivalent: "")
+            notes.target = self
+            notes.representedObject = kind.rawValue
+            notes.state = store.db.preferences.panelNoteKinds.contains(kind) ? .on : .off
+            notes.isEnabled = !store.readOnly
+            options.addItem(notes)
+        }
+        let quickWindow = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        quickWindow.submenu = options
+        menu.addItem(quickWindow)
     }
     @discardableResult func addWorkdayAccess(to menu: NSMenu) -> NSMenuItem {
         let item = NSMenuItem(title: L(.menuWorkdaySettings) + " · " + (store.db.preferences.workday.enabled ? L(.commonOn) : L(.commonOff)), action: #selector(showWorkdaySettings), keyEquivalent: "")
@@ -257,8 +273,12 @@ import SwiftUI
         guard let raw = sender.representedObject as? String, let theme = AppTheme(rawValue: raw) else { return }
         store.preferences { $0.theme = theme }; applyTheme()
     }
-    @objc func togglePanelNotes() {
-        store.preferences { $0.showPanelNotes.toggle() }
+    @objc func togglePanelSummary() {
+        store.preferences { $0.showPanelSummary.toggle() }
+    }
+    @objc func togglePanelNotes(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let kind = PlanKind(rawValue: raw) else { return }
+        store.preferences { $0.setPanelNotes(!$0.panelNoteKinds.contains(kind), for: kind) }
     }
     @objc func selectLanguage(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let language = AppLanguage(rawValue: raw) else { return }
@@ -439,11 +459,12 @@ import SwiftUI
             check(NSApp.appearance?.name == expected, "theme applied: " + theme.rawValue)
         }
         for enabled in [true, false] {
-            let appearance = makeStatusMenu().items.first { $0.title == L(.menuAppearance) }?.submenu
-            let notes = appearance?.items.first { $0.action == #selector(togglePanelNotes) }
-            check(notes?.state == (enabled ? .on : .off), "panel notes menu reflects preference: \(enabled)")
-            check(notes.map { NSApp.sendAction(#selector(togglePanelNotes), to: $0.target, from: $0) } == true
-                && store.db.preferences.showPanelNotes != enabled, "panel notes menu toggles preference: \(enabled)")
+            let quickWindow = makeStatusMenu().items.first { $0.title == L(.settingsQuickWindow) }?.submenu
+            let notes = quickWindow?.items.first { $0.action == #selector(togglePanelNotes(_:)) && $0.representedObject as? String == PlanKind.fixed.rawValue }
+            check(notes?.state == (enabled ? .on : .off), "fixed notes menu reflects preference: \(enabled)")
+            check(notes.map { NSApp.sendAction(#selector(togglePanelNotes(_:)), to: $0.target, from: $0) } == true
+                && store.db.preferences.panelNoteKinds.contains(.fixed) != enabled
+                && store.db.preferences.panelNoteKinds.contains(.todo), "fixed notes toggle leaves general task notes visible")
         }
         for language in AppLanguage.allCases {
             let languages = makeStatusMenu().items.first { $0.title == L(.menuLanguage) }!.submenu!

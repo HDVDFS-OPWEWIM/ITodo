@@ -95,13 +95,14 @@ struct RootView: View {
                     .buttonStyle(.borderless).help(L(.menuOpenMainWindow))
             } else if let showSettings {
                 Button(action: showSettings) {
-                    Label(L(.settingsTitle), systemImage: "gearshape")
-                        .font(.system(size: 13, weight: .semibold))
-                        .fixedSize().padding(.horizontal, 14).frame(height: 36)
-                        .foregroundStyle(.primary)
-                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
-                        .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(Color.primary.opacity(0.10)) }
-                        .contentShape(RoundedRectangle(cornerRadius: 9))
+                    HStack(alignment: .center, spacing: 6) {
+                        Image(systemName: "gearshape").frame(width: 16, height: 16).accessibilityHidden(true)
+                        Text(L(.settingsTitle))
+                    }
+                    .font(.system(size: 13, weight: .medium))
+                    .fixedSize().padding(.horizontal, 8).frame(height: 36)
+                    .foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
                 }.buttonStyle(.plain).help(L(.actionOpenSettings))
             }
             HStack(spacing: 0) {
@@ -141,21 +142,9 @@ struct RootView: View {
         let completed = all.filter(\.isComplete).count
         let abandoned = all.filter { store.planner.isSkipped($0, on: store.now) && !$0.isComplete }.count
         return VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(store.pending.isEmpty && !all.isEmpty ? L(.todayHandled) : L(.todayHeading))
-                        .font(.system(size: compact ? 17 : 22, weight: .semibold))
-                    Text(L(.todaySummary , store.pending.count, completed) + (abandoned > 0 ? L(.todaySkippedSummary , abandoned) : ""))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                ZStack {
-                    Circle().stroke(Color.accentColor.opacity(0.12), lineWidth: 5)
-                    Circle().trim(from: 0, to: all.isEmpty ? 0 : Double(completed) / Double(all.count))
-                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Text("\(completed)/\(all.count)").font(.system(.caption, design: .rounded).bold())
-                }.frame(width: compact ? 46 : 56, height: compact ? 46 : 56)
-            }.padding(compact ? 16 : 24).background(Color.accentColor.opacity(0.045))
+            if !compact || store.db.preferences.showPanelSummary {
+                todaySummary(total: all.count, completed: completed, skipped: abandoned)
+            }
             if !compact {
                 HStack {
                     Picker(L(.editorType), selection: $filter) {
@@ -184,6 +173,29 @@ struct RootView: View {
                 .padding(compact ? 12 : 24).padding(.top, compact ? 0 : -12)
             }
         }
+    }
+    private func todaySummary(total: Int, completed: Int, skipped: Int) -> some View {
+        let pending = total - completed - skipped
+        let heading = compact
+            ? L(PanelEncouragement.key(for: store.planDate, calendar: store.planner.calendar))
+            : L(pending == 0 && total > 0 ? .todayHandled : .todayHeading)
+        let count = L(.todaySummary, pending, completed) + (skipped > 0 ? L(.todaySkippedSummary, skipped) : "")
+        return HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(heading)
+                    .font(.system(size: compact ? 17 : 22, weight: .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(count).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            ZStack {
+                Circle().stroke(Color.accentColor.opacity(0.12), lineWidth: 5)
+                Circle().trim(from: 0, to: total == 0 ? 0 : Double(completed) / Double(total))
+                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("\(completed)/\(total)").font(.system(.caption, design: .rounded).bold())
+            }.frame(width: compact ? 46 : 56, height: compact ? 46 : 56)
+        }.padding(compact ? 16 : 24).background(Color.accentColor.opacity(0.045))
     }
     private var visiblePlans: [Plan] {
         store.db.plans.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) }
@@ -248,7 +260,11 @@ struct RootView: View {
     private var stats: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(L(.historyHeading)).font(.title2.bold())
+                HStack {
+                    Text(L(.historyHeading)).font(.title2.bold())
+                    Spacer()
+                    CompletionExportMenu(export: store.exportCompletionReport)
+                }
                 let completed = store.db.entries.filter { $0.value.completedAt != nil }
                 HStack(spacing: 12) {
                     statCard(L(.historyTotal), "\(completed.count)", "checkmark.circle")
@@ -332,6 +348,21 @@ struct RootView: View {
     }
 }
 
+struct CompletionExportMenu: View {
+    let export: (CompletionPeriod) -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(CompletionPeriod.allCases, id: \.self) { period in
+                Button(period.title) { export(period) }
+            }
+        } label: {
+            Label(L(.menuExportCompletions), systemImage: "square.and.arrow.up")
+        }
+        .fixedSize()
+    }
+}
+
 struct TaskRow: View {
     @ObservedObject var store: PlanStore
     let item: Occurrence
@@ -361,7 +392,7 @@ struct TaskRow: View {
                     let priority = item.plan.kind == .todo ? "\(item.plan.effectiveTodoPriority.rawValue) · " : ""
                     Text(priority + subtitle).font(.system(size: 11)).foregroundStyle(urgent ? item.plan.kind.color : secondaryInk)
                 }
-                if (!compact || store.db.preferences.showPanelNotes) && !item.plan.note.isEmpty {
+                if (!compact || store.db.preferences.panelNoteKinds.contains(item.plan.kind)) && !item.plan.note.isEmpty {
                     Text(item.plan.note).font(.caption).foregroundStyle(secondaryInk).lineLimit(2)
                 }
             }

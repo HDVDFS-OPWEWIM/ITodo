@@ -700,11 +700,6 @@
     "zh": "设置…"
   },
   {
-    "key": "menu.showPanelNotes",
-    "en": "Show Notes in Quick List",
-    "zh": "在快捷列表中显示备注"
-  },
-  {
     "key": "menu.window",
     "en": "Window",
     "zh": "窗口"
@@ -755,6 +750,56 @@
     "zh": "点击外部收起"
   },
   {
+    "key": "panel.encouragement01",
+    "en": "Start with one small step.",
+    "zh": "先迈出一小步。"
+  },
+  {
+    "key": "panel.encouragement02",
+    "en": "Make time for what matters.",
+    "zh": "给重要的事留点时间。"
+  },
+  {
+    "key": "panel.encouragement03",
+    "en": "One task at a time.",
+    "zh": "一次专注一件事。"
+  },
+  {
+    "key": "panel.encouragement04",
+    "en": "A fresh day, a fresh start.",
+    "zh": "新的一天，重新出发。"
+  },
+  {
+    "key": "panel.encouragement05",
+    "en": "Progress counts, however small.",
+    "zh": "再小的进步也算数。"
+  },
+  {
+    "key": "panel.encouragement06",
+    "en": "Do what you can today.",
+    "zh": "今天，做好力所能及的事。"
+  },
+  {
+    "key": "panel.encouragement07",
+    "en": "A steady pace goes far.",
+    "zh": "稳稳地走，也能走得远。"
+  },
+  {
+    "key": "panel.encouragement08",
+    "en": "Give the next step your focus.",
+    "zh": "把注意力放在下一步。"
+  },
+  {
+    "key": "panel.encouragement09",
+    "en": "Leave a little room to breathe.",
+    "zh": "给自己留一点喘息的空间。"
+  },
+  {
+    "key": "panel.encouragement10",
+    "en": "Finish one thing and build from there.",
+    "zh": "先完成一件，再继续向前。"
+  },
+  {
     "key": "panel.exportConfiguration",
     "en": "Export plan configuration",
     "zh": "导出计划配置"
@@ -768,6 +813,11 @@
     "key": "panel.pinned",
     "en": "Pinned",
     "zh": "已置顶"
+  },
+  {
+    "key": "panel.showNotesForKind",
+    "en": "Show notes: {0}",
+    "zh": "显示{0}备注"
   },
   {
     "key": "plans.bulkDelete",
@@ -958,6 +1008,11 @@
     "key": "settings.showPanelNotes",
     "en": "Show notes in the Quick Window",
     "zh": "快捷窗口显示备注内容"
+  },
+  {
+    "key": "settings.showPanelSummary",
+    "en": "Show encouragement and task counts",
+    "zh": "显示鼓励语和待办数量"
   },
   {
     "key": "settings.statistics",

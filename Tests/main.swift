@@ -223,6 +223,16 @@ do { _ = try duplicateConfig.encoded(); check(false, "duplicate config plan") } 
 let late = Planner(calendar: calendar, dayStartHour: 3)
 check(late.planningKey(date("2026-11-05 02:59")) == "2026-11-04", "before rollover stays on previous planning date")
 check(late.planningKey(date("2026-11-05 03:00")) == "2026-11-05", "rollover hour starts next planning date")
+let ordinal = calendar.ordinality(of: .day, in: .era, for: today)!
+let encouragementCycleStart = calendar.date(byAdding: .day, value: -((ordinal - 1) % 10), to: today)!
+let encouragements = (0..<60).map { offset in
+    PanelEncouragement.key(for: calendar.date(byAdding: .day, value: offset, to: encouragementCycleStart)!, calendar: calendar)
+}
+check(stride(from: 0, to: encouragements.count, by: 10).allSatisfy { Set(encouragements[$0..<($0 + 10)]).count == 10 },
+      "each daily encouragement cycle uses all ten phrases")
+check(zip(encouragements, encouragements.dropFirst()).allSatisfy { $0 != $1 }, "consecutive days never reuse the same encouragement")
+check(PanelEncouragement.key(for: late.planningDay(date("2026-11-05 02:59")), calendar: calendar)
+    == PanelEncouragement.key(for: late.planningDay(date("2026-11-04 12:00")), calendar: calendar), "encouragement stays the same until plan-day rollover")
 check(late.nextBoundary(after: date("2026-11-05 03:00")) == date("2026-11-06 03:00"), "job schedules following boundary when current boundary reached")
 let lateFixed = fixed()
 var lateDB = Database(plans: [lateFixed])

@@ -131,7 +131,7 @@ Data is stored in `~/Library/Application Support/IPlan/plans.json`. Each success
 | Action | Where to find it | What it does |
 | --- | --- | --- |
 | Export or transfer plan definitions | **Settings → General → Configuration** | **Export configuration…** saves a JSON file of plan definitions. **Import configuration…** replaces definitions after confirmation, retaining local records and preferences. It is not a full history backup. |
-| Export completed work | **Settings → General → Statistics**, or right-click the menu bar icon | Choose this month, last month, this quarter, last quarter, this half-year, or this year. Exports JSON with completion records and summaries by task, type, and day. |
+| Export completed work | **History → Export completion statistics**, **Settings → General → Statistics**, or right-click the menu bar icon | Choose this month, last month, this quarter, last quarter, this half-year, or this year. Exports JSON with completion records and summaries by task, type, and day. |
 | Clear completed-work logs | **Dock right-click only** → **Clear completion logs…** | After confirmation, removes completion history and past completion statistics. Completed tasks stay completed; plans, unfinished progress, and skip records remain. Previously exported files remain untouched. |
 
 Export a completion report and give it to an LLM yourself to ask, for example: “Which routines did I complete consistently, and what should I adjust next month?” **IPlan does not call an LLM or upload the report.**
